@@ -2740,8 +2740,8 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         JLabel mh = k.sub(Language.msg("board.members"));
         mh.setAlignmentX(Component.LEFT_ALIGNMENT);
         body.add(mh);
-        java.util.Set<String> fps = new java.util.LinkedHashSet<>(b.rosterView());
-        for (com.eurobuddha.maxima.core.board.BoardEngine.Entry e : be.posts(id, 0)) fps.add(e.from);
+        java.util.List<String> fps = new java.util.ArrayList<>();
+        for (com.eurobuddha.maxima.core.board.BoardEngine.Member m : be.members(id)) fps.add(m.fp);
         if (fps.isEmpty()) {
             JLabel q = k.sub(Language.msg("board.membersQuiet"));
             q.setAlignmentX(Component.LEFT_ALIGNMENT);

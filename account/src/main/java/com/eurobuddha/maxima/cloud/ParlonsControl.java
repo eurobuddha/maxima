@@ -76,6 +76,7 @@ public final class ParlonsControl implements AutoCloseable {
     public static final String M_BOARD_POST   = "parlons.board.post";
     public static final String M_BOARD_LINK   = "parlons.board.link";
     public static final String M_BOARD_KNOCKS = "parlons.board.knocks";
+    public static final String M_BOARD_MEMBERS = "parlons.board.members";
     public static final String M_BOARD_APPROVE = "parlons.board.approve";
     public static final String M_BOARD_REMOVE = "parlons.board.remove";
     public static final String M_BOARD_RENAME = "parlons.board.rename";
@@ -2410,6 +2411,21 @@ public final class ParlonsControl implements AutoCloseable {
             }
             JSONObject out = ok();
             out.put("knocks", arr);
+            return bytes(out);
+        });
+        zReg.register(M_BOARD_MEMBERS, req -> {
+            requireAuth(req);
+            JSONArray arr = new JSONArray();
+            for (com.eurobuddha.maxima.core.board.BoardEngine.Member m : boards().members(str(parse(req), "id"))) {
+                JSONObject o = new JSONObject();
+                o.put("fp", m.fp);
+                o.put("name", safe(m.name));
+                o.put("address", safe(m.address));
+                o.put("me", m.me);
+                arr.add(o);
+            }
+            JSONObject out = ok();
+            out.put("members", arr);
             return bytes(out);
         });
         zReg.register(M_BOARD_APPROVE, req -> {
