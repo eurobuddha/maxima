@@ -104,6 +104,20 @@ public final class LocalBoardSource implements BoardSource {
     }
 
     @Override
+    public List<MemberRow> members(String zId) {
+        List<MemberRow> out = new ArrayList<>();
+        for (BoardEngine.Member m : mEngine.members(zId)) {
+            MemberRow r = new MemberRow();
+            r.fp = m.fp;
+            r.name = m.name;
+            r.address = m.address;
+            r.me = m.me;
+            out.add(r);
+        }
+        return out;
+    }
+
+    @Override
     public List<KnockRow> knocks(String zId) {
         List<KnockRow> out = new ArrayList<>();
         for (BoardEngine.Knock k : mEngine.knocks(zId)) {

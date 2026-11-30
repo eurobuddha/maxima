@@ -85,7 +85,7 @@ public final class ParlonsLocal {
             "chat.search", "chat.since", "media.up", "files",
             "group.create", "group.info", "group.update",
             "board.list", "board.create", "board.join", "board.link", "board.posts", "board.post",
-            "board.knocks", "board.approve", "board.remove", "board.rename", "board.leave", "board.markread"
+            "board.knocks", "board.members", "board.approve", "board.remove", "board.rename", "board.leave", "board.markread"
     )));
 
     private static final SecureRandom RAND = new SecureRandom();

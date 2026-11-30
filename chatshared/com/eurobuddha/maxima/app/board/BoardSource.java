@@ -45,6 +45,13 @@ public interface BoardSource {
         public long ts;
     }
 
+    final class MemberRow {
+        public String fp = "";
+        public String name = "";
+        public String address = "";
+        public boolean me;
+    }
+
     final class Loaded {
         public BoardRow board;
         public final List<PostRow> posts = new ArrayList<>();
@@ -75,6 +82,9 @@ public interface BoardSource {
     }
 
     List<KnockRow> knocks(String zId) throws Exception;
+
+    /** Everyone on the board, admins first - the same set the member count counts. */
+    List<MemberRow> members(String zId) throws Exception;
 
     void approve(String zId, String zFp) throws Exception;
 

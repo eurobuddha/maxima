@@ -427,7 +427,7 @@ public final class BoardActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** Members known from their posts, people asking to join (admin, invite-only), rename. */
+    /** Everyone on the board, people asking to join (admin, invite-only), rename. */
     private void people() {
         BoardSource.BoardRow b = mBoard;
         BoardSource s = source();
@@ -442,16 +442,26 @@ public final class BoardActivity extends AppCompatActivity {
                 } catch (Exception ignored) {
                 }
             }
+            List<BoardSource.MemberRow> members = new ArrayList<>();
+            try {
+                members = s.members(mBoardId);
+            } catch (Exception ignored) {
+            }
             final List<BoardSource.KnockRow> ks = knocks;
-            runOnUiThread(() -> peopleDialog(b, ks));
+            final List<BoardSource.MemberRow> ms = members;
+            runOnUiThread(() -> peopleDialog(b, ks, ms));
         });
     }
 
-    private void peopleDialog(BoardSource.BoardRow b, List<BoardSource.KnockRow> zKnocks) {
+    private void peopleDialog(BoardSource.BoardRow b, List<BoardSource.KnockRow> zKnocks, List<BoardSource.MemberRow> zMembers) {
         Map<String, String> members = new LinkedHashMap<>();
-        for (BoardSource.PostRow p : mPosts) {
-            if (!p.mine && !members.containsKey(p.from)) {
-                members.put(p.from, p.name.isEmpty() ? p.from : p.name);
+        String me = null;
+        for (BoardSource.MemberRow m : zMembers) {
+            String n = m.name.isEmpty() ? m.fp : m.name;
+            if (m.me) {
+                me = n;   // listed, but there is nothing to do with yourself
+            } else {
+                members.put(m.fp, n);
             }
         }
         List<CharSequence> labels = new ArrayList<>();
@@ -463,6 +473,10 @@ public final class BoardActivity extends AppCompatActivity {
         for (BoardSource.KnockRow k : zKnocks) {
             labels.add(Language.join(Language.msg(R.string.l10n_board_approve), ": ", k.name.isEmpty() ? k.fp : k.name));
             actions.add(() -> act(() -> source().approve(mBoardId, k.fp), R.string.l10n_board_approved));
+        }
+        if (me != null) {
+            labels.add(Language.join(me, " ", Language.msg(R.string.l10n_chat_you)));
+            actions.add(() -> { });
         }
         for (Map.Entry<String, String> m : members.entrySet()) {
             if (b.admin) {

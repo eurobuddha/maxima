@@ -228,10 +228,10 @@
       let link = '', knocks = [];
       try { link = (await api('board.link', { id: b.id })).link || ''; } catch (e) { /* shown without */ }
       if (b.admin && !b.open) { try { knocks = (await api('board.knocks', { id: b.id })).knocks || []; } catch (e) { /* none */ } }
-      const seen = new Map();
-      for (const p of S.posts) if (!p.mine && !seen.has(p.from)) seen.set(p.from, p.name || p.from);
-      const members = [...seen.entries()].map(([fp, name]) => '<div class="rowitem">' + avatar(fp, name, 's') + '<div class="mid"><div class="n">' + esc(name) + '</div><div class="s mono">' + esc(fp) + '</div></div>'
-        + (b.admin ? '<button class="btn sm ghost bRemove" data-fp="' + esc(fp) + '"><span data-i18n="board.remove">Remove</span></button>' : '') + '</div>').join('');
+      let people = [];
+      try { people = (await api('board.members', { id: b.id })).members || []; } catch (e) { /* shown without */ }
+      const members = people.map((m) => '<div class="rowitem">' + avatar(m.fp, m.name, 's') + '<div class="mid"><div class="n">' + esc((m.name || m.fp) + (m.me ? ' ' + tr('chat.you') : '')) + '</div><div class="s mono">' + esc(m.address || m.fp) + '</div></div>'
+        + (b.admin && !m.me ? '<button class="btn sm ghost bRemove" data-fp="' + esc(m.fp) + '"><span data-i18n="board.remove">Remove</span></button>' : '') + '</div>').join('');
       const knockRows = knocks.map((k) => '<div class="rowitem">' + avatar(k.fp, k.name, 's') + '<div class="mid"><div class="n">' + esc(k.name || k.fp) + '</div><div class="s mono">' + esc(k.address || k.fp) + '</div></div><button class="btn sm bApprove" data-fp="' + esc(k.fp) + '"><span data-i18n="board.approve">Let in</span></button></div>').join('');
       sheet('<div class="h">' + esc(b.name || tr('board.untitled')) + '</div><div class="sub">' + esc(subtitle(b)) + (b.admin ? ' · ' + esc(tr('chat.admin')) : '') + '</div>'
         + (b.admin ? '<div class="frow"><input class="field" id="biName" value="' + esc(b.name || '') + '"><button class="btn sm" id="biRename"><span data-i18n="common.rename">Rename</span></button></div>' : '')
