@@ -259,6 +259,58 @@ public class BoardRelayTest {
         }
     }
 
+    /** The reported bug: a 31-member board listed only the 10 who had posted. Everyone who joined
+     *  is a member - quiet ones too - and after a rekey a newcomer still learns their names. */
+    @Test public void quietMembersAreListedAndReHelloAfterRekey() throws Exception {
+        try (Relay a = new Relay()) {
+            List<String> seeds = Collections.singletonList(a.host);
+            try (Member alice = new Member(seeds); Member bob = new Member(seeds); Member carol = new Member(seeds)) {
+                assertTrue(waitFor(() -> alice.node.poolMlsAddresses().size() == 1
+                        && bob.node.poolMlsAddresses().size() == 1 && carol.node.poolMlsAddresses().size() == 1, 10));
+                BoardEngine.Board ab = alice.boards.create("Quiet", true);
+                String link = alice.boards.link(ab.id);
+                BoardEngine.Board bb = bob.boards.join(link);   // bob never posts
+                String bobFp = bb.myFingerprint();
+                assertTrue(waitFor(() -> a.shelf.count(ab.idBytes) >= 3, 10));   // roster, hello, bob's hello
+                BoardEngine.Board cb = carol.boards.join(link);
+                assertTrue("carol lists quiet bob", sync(carol, () -> carol.boards.members(cb.id).size() == 3, 10));
+                BoardEngine.Member quiet = null;
+                for (BoardEngine.Member m : carol.boards.members(cb.id)) if (m.fp.equals(bobFp)) quiet = m;
+                assertNotNull(quiet);
+                assertTrue(quiet.name.startsWith("member-"));
+                assertEquals(3, carol.boards.board(cb.id).memberCount());
+                assertEquals(carol.boards.members(cb.id).get(0).fp, alice.boards.board(ab.id).myFingerprint());   // admins first
+            }
+            try (Member admin = new Member(seeds); Member bob = new Member(seeds); Member carol = new Member(seeds);
+                 Member dave = new Member(seeds)) {
+                assertTrue(waitFor(() -> admin.node.poolMlsAddresses().size() == 1 && bob.node.poolMlsAddresses().size() == 1
+                        && carol.node.poolMlsAddresses().size() == 1 && dave.node.poolMlsAddresses().size() == 1, 10));
+                BoardEngine.Board ab = admin.boards.create("Rekeyed", false);
+                String link = admin.boards.link(ab.id);
+                BoardEngine.Board bb = bob.boards.join(link);
+                BoardEngine.Board cb = carol.boards.join(link);
+                assertTrue(sync(admin, () -> admin.boards.knocks(ab.id).size() == 2, 10));
+                for (BoardEngine.Knock k : admin.boards.knocks(ab.id)) admin.boards.approve(ab.id, k.fp);
+                assertTrue(sync(bob, () -> bob.boards.board(bb.id).canPost(), 10));
+                assertTrue(sync(carol, () -> carol.boards.board(cb.id).canPost(), 10));
+                assertTrue("admin heard bob's hello", sync(admin, () -> admin.boards.board(ab.id).nameOf(bb.myFingerprint()).startsWith("member-"), 10));
+
+                admin.boards.remove(ab.id, cb.myFingerprint());   // rekey: dave will only ever hold the new key
+                int epoch = admin.boards.board(ab.id).epoch;
+                assertTrue("bob takes the new key and says hello under it",
+                        sync(bob, () -> bob.boards.board(bb.id).epoch == epoch && bob.boards.board(bb.id).helloEpoch == epoch, 10));
+
+                BoardEngine.Board db = dave.boards.join(link);
+                assertTrue(sync(admin, () -> admin.boards.knocks(ab.id).size() == 1, 10));
+                admin.boards.approve(ab.id, admin.boards.knocks(ab.id).get(0).fp);
+                String bobFp = bb.myFingerprint();
+                assertTrue("dave knows bob by name, not by fingerprint",
+                        sync(dave, () -> dave.boards.board(db.id).nameOf(bobFp).startsWith("member-"), 15));
+                assertFalse("carol is not listed", dave.boards.board(db.id).members().contains(cb.myFingerprint()));
+            }
+        }
+    }
+
     /** Membership must not live only in the pruned log: after thousands of posts and a restart, an
      *  invite-only board still knows its roster, and the old knock is not a fresh request. */
     @Test public void rosterSurvivesPruneAndRestart() throws Exception {

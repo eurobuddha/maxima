@@ -178,6 +178,25 @@ public final class RemoteBoardSource implements BoardSource {
     }
 
     @Override
+    public List<MemberRow> members(String zId) throws Exception {
+        JSONObject res = call(r -> r.boardMembers(zId));
+        List<MemberRow> out = new ArrayList<>();
+        JSONArray arr = (JSONArray) res.get("members");
+        if (arr != null) {
+            for (Object o : arr) {
+                JSONObject m = (JSONObject) o;
+                MemberRow r = new MemberRow();
+                r.fp = str(m, "fp");
+                r.name = str(m, "name");
+                r.address = str(m, "address");
+                r.me = Boolean.TRUE.equals(m.get("me"));
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
+    @Override
     public List<KnockRow> knocks(String zId) throws Exception {
         JSONObject res = call(r -> r.boardKnocks(zId));
         List<KnockRow> out = new ArrayList<>();

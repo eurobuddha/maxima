@@ -758,6 +758,12 @@ public final class ParlonsRemote {
         return rpc(ParlonsControl.M_BOARD_KNOCKS, p);
     }
 
+    public JSONObject boardMembers(String zId) throws Exception {
+        JSONObject p = new JSONObject();
+        p.put("id", zId);
+        return rpc(ParlonsControl.M_BOARD_MEMBERS, p);
+    }
+
     public JSONObject boardApprove(String zId, String zFp) throws Exception {
         JSONObject p = new JSONObject();
         p.put("id", zId);

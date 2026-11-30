@@ -93,6 +93,9 @@ public final class BoardEngine {
         public long rosterTs;
         /** When the current epoch began: older-epoch text after this is from someone put out. */
         public long rekeyTs;
+        /** Epoch our newest hello was sealed under: a newcomer holds only the current key, so
+         *  after a rekey we say hello again or they never learn we are here. */
+        public int helloEpoch;
         /** Newest readable text post (list previews, without a sort of the whole log). */
         public String lastText = "";
 
@@ -130,12 +133,22 @@ public final class BoardEngine {
         }
 
         public int memberCount() {
-            Set<String> all = new HashSet<>(roster);
-            all.addAll(names.keySet());
+            return members().size();
+        }
+
+        /** Everyone on the board, admins first: the one list behind both the count and every
+         *  members screen. Invite-only = the admin-signed roster; open = everyone who said hello. */
+        public List<String> members() {
+            Set<String> all = new LinkedHashSet<>();
             for (String a : admins) {
                 all.add(Keys.fingerprint(a));
             }
-            return all.size();
+            all.addAll(roster);
+            if (open) {
+                all.addAll(names.keySet());
+                all.removeAll(removedFps);
+            }
+            return new ArrayList<>(all);
         }
 
         public String nameOf(String zFp) {
@@ -312,6 +325,7 @@ public final class BoardEngine {
                 .put("removed", b.removed ? "1" : "0")
                 .put("rosterTs", Long.toString(b.rosterTs))
                 .put("rekeyTs", Long.toString(b.rekeyTs))
+                .put("helloEpoch", Integer.toString(b.helloEpoch))
                 .put("lastText", b.lastText)
                 .put("roster", String.join(",", b.roster))
                 .put("removedFps", String.join(",", b.removedFps))
@@ -378,6 +392,8 @@ public final class BoardEngine {
         b.removed = "1".equals(val(m, "removed"));
         b.rosterTs = num(m, "rosterTs");
         b.rekeyTs = num(m, "rekeyTs");
+        // ponytail: boards saved before helloEpoch existed count as greeted at their current epoch
+        b.helloEpoch = m.containsKey("helloEpoch") ? (int) num(m, "helloEpoch") : b.epoch;
         b.lastText = val(m, "lastText");
         b.roster.addAll(csv(val(m, "roster")));
         b.removedFps.addAll(csv(val(m, "removedFps")));
@@ -650,6 +666,7 @@ public final class BoardEngine {
     private void postHello(Board b) {
         String name = mCardName.isEmpty() ? safe(mNode.name()) : mCardName;
         String addr = mCardAddress.isEmpty() ? safe(mNode.permanentAddress()) : mCardAddress;
+        b.helloEpoch = b.epoch;
         publishSealed(b, new Json.Writer().put("k", "hello").put("n", name).put("a", addr).done(), null);
     }
 
@@ -760,6 +777,33 @@ public final class BoardEngine {
     // ---- admin ----
 
     /** Join requests on an invite-only board, newest first. Only an admin can read them. */
+    /** One member as every members screen shows them. */
+    public static final class Member {
+        public final String fp;
+        public final String name;
+        public final String address;
+        public final boolean me;
+
+        Member(String zFp, String zName, String zAddress, boolean zMe) {
+            fp = zFp;
+            name = zName;
+            address = zAddress;
+            me = zMe;
+        }
+    }
+
+    /** Everyone on a board, admins first, taken under the engine lock (empty for an unknown board). */
+    public synchronized List<Member> members(String zId) {
+        Board b = mBoards.get(norm(zId));
+        List<Member> out = new ArrayList<>();
+        if (b != null) {
+            for (String fp : b.members()) {
+                out.add(new Member(fp, b.nameOf(fp), b.cardOf(fp), fp.equals(b.myFp)));
+            }
+        }
+        return out;
+    }
+
     public synchronized List<Knock> knocks(String zId) {
         Board b = mBoards.get(norm(zId));
         List<Knock> out = new ArrayList<>();
@@ -1104,6 +1148,13 @@ public final class BoardEngine {
         }
         for (Map.Entry<String, List<Board>> e : byRelay.entrySet()) {
             pullFrom(e.getKey(), e.getValue());
+        }
+        synchronized (this) {   // a rekey (ours or an admin's) moved the epoch: hello again under it
+            for (Board b : boards) {
+                if (b.canPost() && b.helloEpoch < b.epoch && mBoards.containsKey(b.id)) {
+                    postHello(b);
+                }
+            }
         }
         for (Board b : boards) {
             List<String> pending;
