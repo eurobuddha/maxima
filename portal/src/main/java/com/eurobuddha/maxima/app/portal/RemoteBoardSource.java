@@ -143,7 +143,19 @@ public final class RemoteBoardSource implements BoardSource {
 
     @Override
     public Loaded posts(String zId) throws Exception {
-        JSONObject res = call(r -> r.boardPosts(zId, 500));
+        // A busy board's newest 500 posts can outgrow one Maxima package (the node answers
+        // "reply too large"): ask again for half as many until the reply fits.
+        JSONObject res = null;
+        for (int limit = 500; res == null; limit /= 2) {
+            final int n = limit;
+            try {
+                res = call(r -> r.boardPosts(zId, n));
+            } catch (Exception e) {
+                if (limit <= 30 || String.valueOf(e.getMessage()).indexOf("reply too large") < 0) {
+                    throw e;
+                }
+            }
+        }
         Loaded l = new Loaded();
         l.board = row((JSONObject) res.get("board"));
         JSONArray arr = (JSONArray) res.get("posts");
