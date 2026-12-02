@@ -1,6 +1,7 @@
 package com.eurobuddha.maxima.desktop.ui;
 
 import com.eurobuddha.maxima.desktop.DesktopMain;
+import com.eurobuddha.maxima.desktop.DesktopUpdater;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -36,6 +37,10 @@ public final class SettingsPanel extends JPanel implements MaximaWindow.Tab, Max
     private JLabel mKeyValue;
     private boolean mBuilt;
     private final java.util.List<JPanel> mActionRows = new java.util.ArrayList<>();
+    private DKit.RoundPanel mUpdateCard;
+    private JPanel mUpdateActions;
+    private CharSequence mUpdateNote = "";
+    private boolean mUpdateBusy;
 
     private static final Preferences PREFS =
             Preferences.userRoot().node("com/eurobuddha/maxima/desktop");
@@ -317,6 +322,16 @@ public final class SettingsPanel extends JPanel implements MaximaWindow.Tab, Max
         mBody.add(keys);
         mBody.add(k.vgap(14));
 
+        // ---- app updates (minimaCore Desktop's update card, same feed rules) ----
+        mBody.add(k.sectionLabel(Language.msg("update.title")));
+        mBody.add(k.vgap(8));
+        mUpdateCard = k.card();
+        mUpdateActions = rowX();
+        mActionRows.add(mUpdateActions);
+        mBody.add(mUpdateCard);
+        mBody.add(k.vgap(14));
+        updateChanged();
+
         // ---- about ----
         mBody.add(k.sectionLabel(Language.msg("nativeSettings.about")));
         mBody.add(k.vgap(8));
@@ -333,6 +348,103 @@ public final class SettingsPanel extends JPanel implements MaximaWindow.Tab, Max
     }
 
     private void rebuild() { mBuilt = false; refresh(); }
+
+    // ---- app updates ----
+
+    /** Redraw the update card from the updater's status. Event thread only. */
+    void updateChanged() {
+        if (mUpdateCard == null) return;
+        DesktopUpdater u = DesktopUpdater.shared();
+        DesktopUpdater.Status s = u.current();
+        mUpdateCard.removeAll();
+        mUpdateCard.add(k.sub(updateLine(s, u.running())));
+        if (s.available) {
+            if (!s.date.isEmpty()) mUpdateCard.add(k.sub(Language.msg("update.date", "date", s.date)));
+            if (!s.notes.isEmpty()) { mUpdateCard.add(k.vgap(4)); mUpdateCard.add(k.sub(s.notes)); }
+            mUpdateCard.add(k.vgap(8));
+            mUpdateCard.add(k.copyField("SHA-256", s.sha256, false));   // full hash, click to copy
+        }
+        mUpdateCard.add(k.vgap(6));
+        mUpdateCard.add(k.sub(Language.msg("update.help")));
+        if (mUpdateNote.length() > 0) { mUpdateCard.add(k.vgap(6)); mUpdateCard.add(k.sub(mUpdateNote)); }
+        mUpdateCard.add(k.vgap(10));
+        mUpdateActions.removeAll();
+        DKit.HoverButton check = k.ghostButton(Language.msg("update.check"));
+        check.onClick(this::checkUpdate);
+        check.setButtonEnabled(!mUpdateBusy);
+        mUpdateActions.add(check);
+        if (s.available) {
+            DKit.HoverButton get = k.primaryButton(Language.msg("update.download"));
+            get.onClick(this::downloadUpdate);
+            get.setButtonEnabled(!mUpdateBusy && !s.downloading);
+            mUpdateActions.add(get);
+        }
+        if (!s.downloaded.isEmpty()) {
+            String path = s.downloaded;
+            DKit.HoverButton show = k.ghostButton(Language.msg("update.show"));
+            show.onClick(() -> DesktopUpdater.reveal(java.nio.file.Paths.get(path)));
+            mUpdateActions.add(show);
+        }
+        mUpdateCard.add(mUpdateActions);
+        if (getWidth() > 0) onWidth(getWidth());
+        else DKit.layoutActions(mUpdateActions, 640);
+        mUpdateCard.revalidate();
+        mUpdateCard.repaint();
+    }
+
+    private static CharSequence updateLine(DesktopUpdater.Status s, String running) {
+        if (s.available) return Language.msg("update.available", "version", s.version, "running", running);
+        if (!s.error.isEmpty()) return Language.msg("update.feedError", "error", s.error, "running", running);
+        if (s.checkedAt == 0) return Language.msg("update.notChecked", "running", running);
+        String time = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+                .withLocale(Language.locale())
+                .format(java.time.Instant.ofEpochMilli(s.checkedAt).atZone(java.time.ZoneId.systemDefault()));
+        return Language.msg("update.current", "running", running, "time", time);
+    }
+
+    /** The header pill lands here: open Settings scrolled to the update card. */
+    void revealUpdates() {
+        refresh();
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            if (mUpdateCard != null) mUpdateCard.scrollRectToVisible(new java.awt.Rectangle(0, 0, mUpdateCard.getWidth(), mUpdateCard.getHeight()));
+        });
+    }
+
+    private void checkUpdate() {
+        if (mUpdateBusy) return;
+        mUpdateBusy = true;
+        mUpdateNote = Language.msg("update.checking");
+        updateChanged();
+        background(() -> {
+            DesktopUpdater.shared().check();   // never throws; a failure is the status line, never a dialog
+            javax.swing.SwingUtilities.invokeLater(() -> { mUpdateBusy = false; mUpdateNote = ""; updateChanged(); });
+        });
+    }
+
+    private void downloadUpdate() {
+        if (mUpdateBusy) return;
+        mUpdateBusy = true;
+        mUpdateNote = Language.msg("update.downloading");
+        updateChanged();
+        background(() -> {
+            CharSequence note;
+            try {
+                java.nio.file.Path file = DesktopUpdater.shared().download();
+                DesktopUpdater.reveal(file);
+                note = Language.msg("update.saved", "path", file.toString());
+            } catch (java.io.IOException e) {
+                note = Language.msg("update.failed", "error", String.valueOf(e.getMessage()));
+            }
+            CharSequence done = note;
+            javax.swing.SwingUtilities.invokeLater(() -> { mUpdateBusy = false; mUpdateNote = done; updateChanged(); });
+        });
+    }
+
+    private static void background(Runnable r) {
+        Thread t = new Thread(r, "parlons-update");
+        t.setDaemon(true);
+        t.start();
+    }
 
     // ---- seed dialogs ----
 

@@ -101,6 +101,12 @@ public final class MaximaWindow {
     private JLabel mStatusText;
     private StatusDot mStatusDot;
 
+    // Version pill: "v1.5.129", or "Update <version>" on the accent when the feed has a newer build.
+    private final com.eurobuddha.maxima.desktop.DesktopUpdater mUpdater = com.eurobuddha.maxima.desktop.DesktopUpdater.shared();
+    private final Runnable mUpdateHook = () -> SwingUtilities.invokeLater(this::updateChanged);
+    private SettingsPanel mSettings;
+    private DKit.RoundPanel mVerPill;
+
     public MaximaWindow(DesktopNode zNode, Theme zTheme) {
         mNode = zNode;
         t = zTheme;
@@ -129,7 +135,8 @@ public final class MaximaWindow {
         mTabs.add(new ContactsPanel(mNode, t, this));
         mTabs.add(new WalletPanel(mNode, t));
         mTabs.add(new NetworkPanel(mNode, t));
-        mTabs.add(new SettingsPanel(mNode, t, this));
+        mSettings = new SettingsPanel(mNode, t, this);
+        mTabs.add(mSettings);
 
         for (int i = 0; i < mTabs.size(); i++) {
             mContent.add(mTabs.get(i).view(), String.valueOf(i));
@@ -219,9 +226,13 @@ public final class MaximaWindow {
             pushWidth();
         };
         Language.addListener(mLanguageHook);
+        mUpdater.addListener(mUpdateHook);
+        mUpdater.start();   // once per process: first check ~8 s after launch, then every 6 h
+        updateChanged();
         mFrame.addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosed(java.awt.event.WindowEvent e) {
                 Language.removeListener(mLanguageHook);
+                mUpdater.removeListener(mUpdateHook);
             }
         });
 
@@ -306,11 +317,18 @@ public final class MaximaWindow {
         Language.font(brand, t.extrabold(21f));
         brand.setForeground(t.onHeader);
         line1.add(brand);
-        JLabel ver = new JLabel("v" + com.eurobuddha.maxima.desktop.DesktopMain.APP_VERSION);
-        Language.font(ver, t.font(10.5f));
-        ver.setForeground(DKit.alpha(t.onHeader, 150));
-        ver.setBorder(new EmptyBorder(5, 8, 0, 0));
-        line1.add(ver);
+        line1.add(javax.swing.Box.createRigidArea(new Dimension(4, 0)));
+        mVerPill = new DKit.RoundPanel(DKit.alpha(t.onHeader, 0), 999);
+        mVerPill.setLayout(new BoxLayout(mVerPill, BoxLayout.X_AXIS));
+        mVerPill.setBorder(new EmptyBorder(2, 6, 2, 6));
+        mVerPill.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                if (!mUpdater.current().available) return;
+                select(4);
+                mSettings.revealUpdates();
+            }
+        });
+        line1.add(mVerPill);
         brandCol.add(line1);
 
         JLabel tagline = Language.bind(new JLabel(), Language.msg("common.powered"));
@@ -370,6 +388,38 @@ public final class MaximaWindow {
         more.onClick(() -> select(4));
         bar.add(more);
         return bar;
+    }
+
+    /** Repaint the version pill and the Settings update card from the updater's status. */
+    private void updateChanged() {
+        if (mVerPill == null) return;
+        com.eurobuddha.maxima.desktop.DesktopUpdater.Status s = mUpdater.current();
+        JLabel text = new JLabel();   // fresh each time, so no stale tooltip binding survives a language switch
+        if (s.available) {
+            Language.bind(text, Language.msg("update.pill", "version", s.version));
+            Language.font(text, t.semibold(10.5f), text.getText());
+            text.setForeground(t.header);   // inverted on the header bar, so it reads as a button in both themes
+            Language.tooltip(text, Language.msg("update.pillTip"));
+            mVerPill.setFill(t.onHeader);
+            mVerPill.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        } else {
+            Language.bind(text, "v" + mUpdater.running());
+            Language.font(text, t.font(10.5f), text.getText());
+            text.setForeground(DKit.alpha(t.onHeader, 150));
+            mVerPill.setFill(DKit.alpha(t.onHeader, 0));
+            mVerPill.setCursor(Cursor.getDefaultCursor());
+        }
+        mVerPill.removeAll();
+        mVerPill.add(text);
+        // The brand column's max size was pinned to its preferred size; "Update 1.5.130" is wider than "v1.5.129".
+        Component line = mVerPill.getParent(), brand = line == null ? null : line.getParent();
+        if (brand instanceof JComponent) {
+            ((JComponent) brand).setMaximumSize(null);
+            ((JComponent) brand).setMaximumSize(brand.getPreferredSize());
+            ((JComponent) brand).revalidate();
+        }
+        mVerPill.repaint();
+        mSettings.updateChanged();
     }
 
     void select(int i) {

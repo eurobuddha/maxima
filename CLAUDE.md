@@ -17,3 +17,12 @@ ships. CI's mac DMG is unsigned until the `MACOS_CERT_P12`/`MACOS_SIGN_IDENTITY`
 upload the local signed DMG over it (`gh release upload desktop-vX.Y.Z desktop/build/jpackage/MaximaNode-X.Y.Z.dmg --clobber`).
 Bump `desktop/build.gradle` `version` AND `DesktopMain.APP_VERSION` together. Family rule: `../CLAUDE.md`
 "Desktop builds are SIGNED".
+
+## Parlons Desktop updates itself from a feed (since desktop 1.5.129)
+`DesktopUpdater` (a Java port of minimaCore Desktop's `main/updater.js`) reads
+`https://eurobuddha.com/pandaapps/parlons-desktop.json` ~8 s after launch and every 6 h: the header version pill
+turns into "Update <version>" and Settings → App updates downloads the installer to ~/Downloads, verifies sha256 +
+size, and reveals it (never installs). A release is not finished until the feed lists it: after the
+`desktop-vX.Y.Z` release carries all three installers (CI's .msi + .deb, the signed `MaximaNode-X.Y.Z-notarized.dmg`),
+run `desktop/publish-feed.sh X.Y.Z "<notes>"` — it hashes the release's real bytes, writes all three platform rows or
+nothing, uploads, and verifies the live feed. Rows without a sha256 are never offered to users.
