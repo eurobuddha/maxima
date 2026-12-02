@@ -101,7 +101,7 @@ public final class MaximaWindow {
     private JLabel mStatusText;
     private StatusDot mStatusDot;
 
-    // Version pill: "v1.5.129", or "Update <version>" on the accent when the feed has a newer build.
+    // Version pill: "v1.5.130", or an inverted "Update <version>" pill when the feed has a newer build.
     private final com.eurobuddha.maxima.desktop.DesktopUpdater mUpdater = com.eurobuddha.maxima.desktop.DesktopUpdater.shared();
     private final Runnable mUpdateHook = () -> SwingUtilities.invokeLater(this::updateChanged);
     private SettingsPanel mSettings;

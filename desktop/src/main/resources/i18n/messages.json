@@ -3942,7 +3942,8 @@
     "update.downloading": "Downloading — the file is verified against the feed before it is saved…",
     "update.saved": "Saved and verified: {path}. Install it over this app, then relaunch.",
     "update.failed": "Download failed: {error}",
-    "update.show": "Show in folder"
+    "update.show": "Show in folder",
+    "update.feedSource": "Update feed: {url}"
   },
   "zh-Hans": {
     "language.title": "语言",
@@ -7842,7 +7843,8 @@
     "update.downloading": "正在下载——文件在保存前会与更新源进行校验…",
     "update.saved": "已保存并校验：{path}。请用它覆盖安装本应用，然后重新启动。",
     "update.failed": "下载失败：{error}",
-    "update.show": "在文件夹中显示"
+    "update.show": "在文件夹中显示",
+    "update.feedSource": "更新源：{url}"
   },
   "ru": {
     "language.title": "Язык",
@@ -11877,7 +11879,8 @@
     "update.downloading": "Загрузка — файл сверяется с лентой перед сохранением…",
     "update.saved": "Сохранено и проверено: {path}. Установите его поверх этого приложения и перезапустите.",
     "update.failed": "Не удалось скачать: {error}",
-    "update.show": "Показать в папке"
+    "update.show": "Показать в папке",
+    "update.feedSource": "Лента обновлений: {url}"
   },
   "uk": {
     "language.title": "Мова",
@@ -15912,6 +15915,7 @@
     "update.downloading": "Завантаження — файл звіряється зі стрічкою перед збереженням…",
     "update.saved": "Збережено й перевірено: {path}. Встановіть його поверх цього застосунку й перезапустіть.",
     "update.failed": "Не вдалося завантажити: {error}",
-    "update.show": "Показати в теці"
+    "update.show": "Показати в теці",
+    "update.feedSource": "Стрічка оновлень: {url}"
   }
 }

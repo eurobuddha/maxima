@@ -18,11 +18,14 @@ upload the local signed DMG over it (`gh release upload desktop-vX.Y.Z desktop/b
 Bump `desktop/build.gradle` `version` AND `DesktopMain.APP_VERSION` together. Family rule: `../CLAUDE.md`
 "Desktop builds are SIGNED".
 
-## Parlons Desktop updates itself from a feed (since desktop 1.5.129)
+## Parlons Desktop updates itself from a feed (since desktop 1.5.130)
 `DesktopUpdater` (a Java port of minimaCore Desktop's `main/updater.js`) reads
 `https://eurobuddha.com/pandaapps/parlons-desktop.json` ~8 s after launch and every 6 h: the header version pill
 turns into "Update <version>" and Settings → App updates downloads the installer to ~/Downloads, verifies sha256 +
 size, and reveals it (never installs). A release is not finished until the feed lists it: after the
 `desktop-vX.Y.Z` release carries all three installers (CI's .msi + .deb, the signed `MaximaNode-X.Y.Z-notarized.dmg`),
 run `desktop/publish-feed.sh X.Y.Z "<notes>"` — it hashes the release's real bytes, writes all three platform rows or
-nothing, uploads, and verifies the live feed. Rows without a sha256 are never offered to users.
+nothing, uploads, and verifies the live feed. A row is offered only with an https file named exactly
+`MaximaNode-X.Y.Z-notarized.dmg` / `MaximaNode-X.Y.Z.msi` / `maximanode_X.Y.Z_amd64.deb`, a sha256 and a size; a
+redirect onto this machine (127.0.0.1 / localhost — the node RPC) is refused unless the feed itself is loopback; a
+downloaded DMG must also be signed by team Z4JD286WF4 (codesign requirement) before it is revealed.

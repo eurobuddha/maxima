@@ -364,6 +364,10 @@ public final class SettingsPanel extends JPanel implements MaximaWindow.Tab, Max
             mUpdateCard.add(k.vgap(8));
             mUpdateCard.add(k.copyField("SHA-256", s.sha256, false));   // full hash, click to copy
         }
+        if (!DesktopUpdater.DEFAULT_FEED.equals(u.feed())) {   // a self-hosted feed is never invisible
+            mUpdateCard.add(k.vgap(6));
+            mUpdateCard.add(k.sub(Language.msg("update.feedSource", "url", u.feed())));
+        }
         mUpdateCard.add(k.vgap(6));
         mUpdateCard.add(k.sub(Language.msg("update.help")));
         if (mUpdateNote.length() > 0) { mUpdateCard.add(k.vgap(6)); mUpdateCard.add(k.sub(mUpdateNote)); }
@@ -432,8 +436,8 @@ public final class SettingsPanel extends JPanel implements MaximaWindow.Tab, Max
                 java.nio.file.Path file = DesktopUpdater.shared().download();
                 DesktopUpdater.reveal(file);
                 note = Language.msg("update.saved", "path", file.toString());
-            } catch (java.io.IOException e) {
-                note = Language.msg("update.failed", "error", String.valueOf(e.getMessage()));
+            } catch (Exception e) {   // anything at all ends as a message, never a stuck "Downloading…"
+                note = Language.msg("update.failed", "error", e.getMessage() == null ? e.toString() : e.getMessage());
             }
             CharSequence done = note;
             javax.swing.SwingUtilities.invokeLater(() -> { mUpdateBusy = false; mUpdateNote = done; updateChanged(); });
