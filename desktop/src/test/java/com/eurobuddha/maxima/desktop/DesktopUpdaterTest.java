@@ -262,6 +262,45 @@ public class DesktopUpdaterTest {
         assertFalse("a version that is not a plain number", evaluate(weirdVersion, false).available);
     }
 
+    @Test public void onlyTheExactEurobuddhaMaximaReleaseUrlIsOffered() {
+        // A right file name is not enough: the row must point at OUR release for THIS version, nowhere else.
+        String[] foreign = {
+            "https://evil.invalid/anything/" + NAME,
+            "https://github.com/someone-else/maxima/releases/download/desktop-v9.9.9/" + NAME,
+            "https://github.com/eurobuddha/other-repo/releases/download/desktop-v9.9.9/" + NAME,
+            "https://github.com/eurobuddha/maxima/releases/download/v0.0.1-not-desktop/" + NAME,
+            "https://github.com/eurobuddha/maxima/releases/download/desktop-v9.9.9/" + NAME + "?x=1",
+            "https://github.com:443/eurobuddha/maxima/releases/download/desktop-v9.9.9/" + NAME,
+            "https://GitHub.com/eurobuddha/maxima/releases/download/desktop-v9.9.9/" + NAME,
+        };
+        for (String file : foreign) assertFalse(file, evaluate(row(file, 100), false).available);
+        assertTrue(evaluate(row("https://github.com/eurobuddha/maxima/releases/download/desktop-v9.9.9/" + NAME, 100), false).available);
+    }
+
+    @Test public void anInstallerDownloadIsOnlyEverServedByGitHub() throws IOException {
+        DesktopUpdater.checkGitHubHop(URI.create("https://github.com/eurobuddha/maxima/releases/download/desktop-v9.9.9/" + NAME));
+        DesktopUpdater.checkGitHubHop(URI.create("https://release-assets.githubusercontent.com/github-production-release-asset/1/abc"));
+        DesktopUpdater.checkGitHubHop(URI.create("https://objects.githubusercontent.com/github-production-release-asset-2e65be/1/abc"));
+        for (String off : new String[]{"https://evil.example/x", "https://githubusercontent.com.evil.example/x",
+                "https://evilgithubusercontent.com/x", "https://github.com.evil.example/x", "https://raw.github.io/x"}) {
+            try { DesktopUpdater.checkGitHubHop(URI.create(off)); fail("allowed: " + off); }
+            catch (IOException expected) { assertTrue(expected.getMessage(), expected.getMessage().contains("off GitHub")); }
+        }
+    }
+
+    @Test public void aMalformedRedirectIsAnIOExceptionNotACrash() throws Exception {
+        feed(new JSONObject().put("file", asset()).put("sha256", GOOD_SHA).put("size", PAYLOAD.length));
+        route("/" + NAME, 302, "https://exa mple.com/x", new byte[0]);
+        DesktopUpdater u = updater();
+        assertTrue(u.check().available);
+        try { u.download(); fail("followed a malformed redirect"); }
+        catch (IOException e) { assertEquals("malformed redirect", e.getMessage()); }
+        assertFalse(u.current().downloading);
+        assertNothingSaved();
+        route("/feed.json", 302, "https://exa mple.com/x", new byte[0]);
+        assertEquals("malformed redirect", u.check().error);
+    }
+
     @Test public void aLoopbackFeedMayNameALoopbackFile() {
         assertTrue(evaluate(row("http://127.0.0.1:8080/" + NAME, 100), true).available);
     }

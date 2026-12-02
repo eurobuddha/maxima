@@ -45,6 +45,8 @@ import org.json.JSONObject;
 public final class DesktopUpdater {
 
     public static final String DEFAULT_FEED = "https://eurobuddha.com/pandaapps/parlons-desktop.json";
+    /** Every installer row must be exactly RELEASES + version + "/" + expectedName(platform, version). */
+    static final String RELEASES = "https://github.com/eurobuddha/maxima/releases/download/desktop-v";
     static final long CHECK_EVERY_MS = 6 * 3600_000L;
     static final long MAX_INSTALLER_BYTES = 1L << 30;
     private static final int FEED_TIMEOUT_MS = 20_000;
@@ -190,13 +192,24 @@ public final class DesktopUpdater {
         throw new IOException("refusing a non-https update URL: " + u.getScheme() + "://" + u.getHost());
     }
 
+    /**
+     * An installer download from the pinned GitHub release may only ever be served by GitHub: github.com itself or
+     * its asset hosts (release-assets.githubusercontent.com today, objects.githubusercontent.com before).
+     */
+    static void checkGitHubHop(URI u) throws IOException {
+        String h = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.ROOT);
+        if (h.equals("github.com") || h.endsWith(".githubusercontent.com")) return;
+        throw new IOException("refusing an installer redirect off GitHub: " + h);
+    }
+
     private static boolean isSha256(String s) { return s.matches("[0-9a-f]{64}"); }
 
     /** Open url and follow redirects BY HAND, re-checking every hop. Returns a connection at HTTP 200. */
-    private HttpURLConnection open(String url, int timeoutMs, boolean loopbackOrigin) throws IOException {
+    private HttpURLConnection open(String url, int timeoutMs, boolean loopbackOrigin, boolean gitHubOnly) throws IOException {
         URI u = URI.create(url);
         for (int hop = 0; ; hop++) {
             checkHop(u, loopbackOrigin);
+            if (gitHubOnly) checkGitHubHop(u);
             HttpURLConnection c = (HttpURLConnection) u.toURL().openConnection();
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(timeoutMs);
@@ -208,7 +221,8 @@ public final class DesktopUpdater {
             if (code >= 300 && code < 400 && location != null) {
                 c.disconnect();
                 if (hop >= MAX_REDIRECTS) throw new IOException("too many redirects");
-                u = u.resolve(location);
+                try { u = u.resolve(location); }
+                catch (IllegalArgumentException e) { throw new IOException("malformed redirect", e); }
                 continue;
             }
             if (code != 200) { c.disconnect(); throw new IOException("HTTP " + code); }
@@ -222,7 +236,7 @@ public final class DesktopUpdater {
         try {
             URI f = URI.create(feed);
             boolean loopbackFeed = isLoopback(f);
-            HttpURLConnection c = open(feed, FEED_TIMEOUT_MS, loopbackFeed);
+            HttpURLConnection c = open(feed, FEED_TIMEOUT_MS, loopbackFeed, false);
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             try (InputStream in = c.getInputStream()) {
                 byte[] buf = new byte[8192];
@@ -270,10 +284,16 @@ public final class DesktopUpdater {
         String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
         if (isLoopback(u) ? !(loopbackFeed && (scheme.equals("http") || scheme.equals("https"))) : !scheme.equals("https"))
             return "the feed's " + platform + " file must be https";
-        String raw = u.getRawPath() == null ? "" : u.getRawPath();
-        String name = raw.substring(raw.lastIndexOf('/') + 1);
-        if (!name.equals(expectedName(platform, version)))
-            return "the feed's " + platform + " file is not " + expectedName(platform, version);
+        if (isLoopback(u)) {   // a self-hosted (loopback) feed's own file: the name is still fixed
+            String raw = u.getRawPath() == null ? "" : u.getRawPath();
+            if (!raw.substring(raw.lastIndexOf('/') + 1).equals(expectedName(platform, version)))
+                return "the feed's " + platform + " file is not " + expectedName(platform, version);
+        } else {
+            // Exact string, not a parsed comparison: another host, owner, repo, tag, port, case, query or encoding
+            // is refused, so a compromised feed can only point at our own release assets for this version.
+            String pinned = RELEASES + version + "/" + expectedName(platform, version);
+            if (!file.equals(pinned)) return "the feed's " + platform + " file is not " + pinned;
+        }
         if (!isSha256(sha)) return "the feed carries no sha256 for " + platform;
         if (size <= 0 || size > MAX_INSTALLER_BYTES) return "the feed's " + platform + " size is missing or over 1 GiB";
         return "";
@@ -302,7 +322,8 @@ public final class DesktopUpdater {
         String saved = s.downloaded;
         try {
             long total = 0, deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(DOWNLOAD_DEADLINE_MS);
-            HttpURLConnection c = open(s.file, DOWNLOAD_STALL_MS, loopbackFeed && isLoopback(URI.create(s.file)));
+            boolean loopbackFile = isLoopback(URI.create(s.file));
+            HttpURLConnection c = open(s.file, DOWNLOAD_STALL_MS, loopbackFeed && loopbackFile, !loopbackFile);
             try (InputStream in = c.getInputStream(); OutputStream out = Files.newOutputStream(part)) {
                 byte[] buf = new byte[1 << 16];
                 for (int n; (n = in.read(buf)) > 0; ) {

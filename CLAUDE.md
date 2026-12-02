@@ -25,7 +25,9 @@ turns into "Update <version>" and Settings → App updates downloads the install
 size, and reveals it (never installs). A release is not finished until the feed lists it: after the
 `desktop-vX.Y.Z` release carries all three installers (CI's .msi + .deb, the signed `MaximaNode-X.Y.Z-notarized.dmg`),
 run `desktop/publish-feed.sh X.Y.Z "<notes>"` — it hashes the release's real bytes, writes all three platform rows or
-nothing, uploads, and verifies the live feed. A row is offered only with an https file named exactly
-`MaximaNode-X.Y.Z-notarized.dmg` / `MaximaNode-X.Y.Z.msi` / `maximanode_X.Y.Z_amd64.deb`, a sha256 and a size; a
+nothing, uploads, and verifies the live feed. A row is offered only when its file is EXACTLY
+`https://github.com/eurobuddha/maxima/releases/download/desktop-vX.Y.Z/` + `MaximaNode-X.Y.Z-notarized.dmg` /
+`MaximaNode-X.Y.Z.msi` / `maximanode_X.Y.Z_amd64.deb` (redirects may only stay on github.com /
+*.githubusercontent.com), with a sha256 and a size; a
 redirect onto this machine (127.0.0.1 / localhost — the node RPC) is refused unless the feed itself is loopback; a
 downloaded DMG must also be signed by team Z4JD286WF4 (codesign requirement) before it is revealed.
