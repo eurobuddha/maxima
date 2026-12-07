@@ -4388,4 +4388,7 @@
         <item quantity="other">"%1$d new posts"</item>
     </plurals>
     <string name="l10n_board_removed_you" formatted="false">"An admin removed you from this board. You can read what you had; you cannot post."</string>
+    <string name="l10n_server_error_reply_unavailable" formatted="false">"Message unavailable"</string>
+    <string name="l10n_server_error_no_board" formatted="false">"no such board"</string>
+    <string name="l10n_server_error_board_media_missing" formatted="false">"peer or board, mime and data required"</string>
 </resources>

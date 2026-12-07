@@ -4343,4 +4343,7 @@
         <item quantity="other">"%1$d 条新帖子"</item>
     </plurals>
     <string name="l10n_board_removed_you" formatted="false">"管理员已将你移出此布告板。你可以查看已有内容，但不能发帖。"</string>
+    <string name="l10n_server_error_reply_unavailable" formatted="false">"消息不可用"</string>
+    <string name="l10n_server_error_no_board" formatted="false">"此布告板不存在"</string>
+    <string name="l10n_server_error_board_media_missing" formatted="false">"请提供联系人或布告板、媒体类型和数据"</string>
 </resources>

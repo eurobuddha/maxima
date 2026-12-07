@@ -3926,7 +3926,10 @@
       "one": "{count} new post",
       "other": "{count} new posts"
     },
-    "board.removedYou": "An admin removed you from this board. You can read what you had; you cannot post."
+    "board.removedYou": "An admin removed you from this board. You can read what you had; you cannot post.",
+    "serverError.replyUnavailable": "Message unavailable",
+    "serverError.noBoard": "no such board",
+    "serverError.boardMediaMissing": "peer or board, mime and data required"
   },
   "zh-Hans": {
     "language.title": "语言",
@@ -7810,7 +7813,10 @@
     "board.newPosts": {
       "other": "{count} 条新帖子"
     },
-    "board.removedYou": "管理员已将你移出此布告板。你可以查看已有内容，但不能发帖。"
+    "board.removedYou": "管理员已将你移出此布告板。你可以查看已有内容，但不能发帖。",
+    "serverError.replyUnavailable": "消息不可用",
+    "serverError.noBoard": "此布告板不存在",
+    "serverError.boardMediaMissing": "请提供联系人或布告板、媒体类型和数据"
   },
   "ru": {
     "language.title": "Язык",
@@ -11829,7 +11835,10 @@
       "many": "{count} новых записей",
       "other": "{count} новой записи"
     },
-    "board.removedYou": "Администратор удалил вас с этой доски. Старые записи видны, писать нельзя."
+    "board.removedYou": "Администратор удалил вас с этой доски. Старые записи видны, писать нельзя.",
+    "serverError.replyUnavailable": "Сообщение недоступно",
+    "serverError.noBoard": "Нет такой доски",
+    "serverError.boardMediaMissing": "Укажите собеседника или доску, тип медиа и данные"
   },
   "uk": {
     "language.title": "Мова",
@@ -15848,6 +15857,9 @@
       "many": "{count} нових дописів",
       "other": "{count} нового допису"
     },
-    "board.removedYou": "Адміністратор вилучив вас із цієї дошки. Старі дописи видно, дописувати не можна."
+    "board.removedYou": "Адміністратор вилучив вас із цієї дошки. Старі дописи видно, дописувати не можна.",
+    "serverError.replyUnavailable": "Повідомлення недоступне",
+    "serverError.noBoard": "Такої дошки немає",
+    "serverError.boardMediaMissing": "Укажіть співрозмовника або дошку, тип медіа та дані"
   }
 }

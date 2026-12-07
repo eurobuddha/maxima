@@ -4478,4 +4478,7 @@
         <item quantity="other">"%1$d новой записи"</item>
     </plurals>
     <string name="l10n_board_removed_you" formatted="false">"Администратор удалил вас с этой доски. Старые записи видны, писать нельзя."</string>
+    <string name="l10n_server_error_reply_unavailable" formatted="false">"Сообщение недоступно"</string>
+    <string name="l10n_server_error_no_board" formatted="false">"Нет такой доски"</string>
+    <string name="l10n_server_error_board_media_missing" formatted="false">"Укажите собеседника или доску, тип медиа и данные"</string>
 </resources>

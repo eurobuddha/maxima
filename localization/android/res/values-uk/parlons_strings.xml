@@ -4478,4 +4478,7 @@
         <item quantity="other">"%1$d нового допису"</item>
     </plurals>
     <string name="l10n_board_removed_you" formatted="false">"Адміністратор вилучив вас із цієї дошки. Старі дописи видно, дописувати не можна."</string>
+    <string name="l10n_server_error_reply_unavailable" formatted="false">"Повідомлення недоступне"</string>
+    <string name="l10n_server_error_no_board" formatted="false">"Такої дошки немає"</string>
+    <string name="l10n_server_error_board_media_missing" formatted="false">"Укажіть співрозмовника або дошку, тип медіа та дані"</string>
 </resources>

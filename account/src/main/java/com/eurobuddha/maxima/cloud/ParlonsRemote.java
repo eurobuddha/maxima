@@ -920,9 +920,14 @@ public final class ParlonsRemote {
     }
 
     public JSONObject send(String zPeer, String zBody) throws Exception {
+        return send(zPeer, zBody, "");
+    }
+
+    public JSONObject send(String zPeer, String zBody, String zReplyTo) throws Exception {
         JSONObject p = new JSONObject();
         p.put("peer", zPeer);
         p.put("body", zBody);
+        if (zReplyTo != null && !zReplyTo.isEmpty()) p.put("re", zReplyTo);
         return rpc(ParlonsControl.M_SEND, p);
     }
 

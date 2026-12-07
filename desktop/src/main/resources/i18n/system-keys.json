@@ -3276,5 +3276,8 @@
   "That is not a board link.": "board.invalidLink",
   "Scan a board link": "board.scan",
   "Admin": "board.admin",
-  "An admin removed you from this board. You can read what you had; you cannot post.": "board.removedYou"
+  "An admin removed you from this board. You can read what you had; you cannot post.": "board.removedYou",
+  "Message unavailable": "serverError.replyUnavailable",
+  "no such board": "serverError.noBoard",
+  "peer or board, mime and data required": "serverError.boardMediaMissing"
 }

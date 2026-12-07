@@ -236,7 +236,7 @@
   }
 
   const privateFiles = window.ParlonsFiles.create({ api, sheet, closeSheet, esc, toast });
-  const boards = window.ParlonsBoards.create({ api, sheet, closeSheet, esc, toast, el, go, ic, avatar, drawQr, listTime, label, $, copy, linkText, parseMedia, mediaUrl, b64 });
+  const boards = window.ParlonsBoards.create({ api, sheet, closeSheet, esc, toast, el, go, ic, avatar, drawQr, listTime, label, $, copy, linkText, parseMedia, mediaUrl, preview, b64 });
 
   // ---------- routing ----------
   function go(hash) { location.hash = hash; }
@@ -352,12 +352,13 @@
 
   // ---------- the chat screen ----------
   let openSeq = 0, olderBusy = false, olderDone = false, searchTarget = null, seekingMessage = false;
+  let replyTarget = null;
   async function openChat(peer) {
     const seq = ++openSeq;
     closeSheet();
     const target = searchTarget && searchTarget.peer === peer ? searchTarget : null;
     searchTarget = null; seekingMessage = !!target;
-    S.open = peer; S.msgs = []; olderDone = false; olderBusy = false;
+    S.open = peer; S.msgs = []; olderDone = false; olderBusy = false; replyTarget = null;
     const sum = S.summaries.find((s) => s.peer === peer);
     S.openIsGroup = !!(sum && sum.group);
     S.openName = (sum && sum.name) || peer;
@@ -368,6 +369,7 @@
       + '<div class="titles"><div class="ctitle">' + esc(S.openName) + '</div><div class="csub" id="csub"></div></div>'
       + '<button class="ibtn" id="cTheme" aria-label="Theme" data-i18n-aria-label="common.theme">' + ic('theme') + '</button><button class="ibtn" id="cVideo" aria-label="Video call" data-i18n-aria-label="call.video">' + ic('videocall') + '</button><button class="ibtn" id="cCall" aria-label="Voice call" data-i18n-aria-label="call.voice">' + ic('call') + '</button><button class="ibtn narrow" id="cMore" aria-label="Conversation details" data-i18n-aria-label="chat.details">' + ic('more') + '</button></div>'));
     pane.appendChild(el('<div class="msgs" id="msgs"><div class="emptyPage" role="status"><span data-i18n="chat.loading">Loading messages…</span></div></div>'));
+    pane.appendChild(el('<div class="rpill" id="chatReply" hidden><span id="chatReplyText"></span><button class="ibtn" id="chatReplyCancel" aria-label="Cancel reply" data-i18n-aria-label="board.cancelReply">' + ic('close') + '</button></div>'));
     pane.appendChild(el('<div class="composer"><div class="ipill"><button class="ibtn" id="emojiBtn" title="Emoji" data-i18n-title="chat.emoji">' + ic('emoji') + '</button><textarea id="draft" aria-label="Message" data-i18n-aria-label="chat.message" rows="1" placeholder="Message" data-i18n-placeholder="chat.message"></textarea>'
       + '<input type="file" id="attachFile" hidden><button class="ibtn" id="attachBtn" title="Attach" data-i18n-title="chat.attach">' + ic('attach') + '</button><input type="file" id="photoFile" accept="image/*" hidden><button class="ibtn" id="photoBtn" title="Photo" data-i18n-title="chat.photo">' + ic('camera') + '</button></div>'
       + '<button class="sendbtn" id="sendBtn" title="Send" data-i18n-title="chat.send">' + ic('send') + '</button></div><div class="senderr" id="sendErr" hidden></div>'));
@@ -377,6 +379,7 @@
     $('cCall').addEventListener('click', () => startCall(false));
     $('cMore').addEventListener('click', () => S.openIsGroup ? groupInfo(peer) : contactInfo(peer));
     $('sendBtn').addEventListener('click', sendDraft);
+    $('chatReplyCancel').addEventListener('click', () => setChatReply(null));
     $('emojiBtn').addEventListener('click', showEmojiPicker);
     $('draft').addEventListener('keydown', draftKeydown);
     $('draft').addEventListener('input', () => { const t = $('draft'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; });
@@ -458,10 +461,26 @@
     return '⋯';
   }
   function waveBars(hex) { const out = []; for (let i = 0; i < hex.length; i++) out.push(parseInt(hex[i], 16) / 15); return out; }
-  function bubbleHtml(e) {
+  function replyLabel(entry) {
+    const name = entry.mine ? tr('chat.you') : (entry.sname || S.openName);
+    const text = preview(entry.body || '').replace(/[\r\n]/g, ' ').slice(0, 120).trim();
+    return tr('board.replyingTo', { name }) + (text ? ' · ' + text : '');
+  }
+  function setChatReply(entry) {
+    replyTarget = entry;
+    $('chatReply').hidden = !entry;
+    if (entry) {
+      $('chatReplyText').textContent = replyLabel(entry);
+      $('draft').focus();
+    }
+  }
+  function bubbleHtml(e, parent) {
     const mine = !!e.mine, m = parseMedia(e.body || '');
     let inner = '';
     if (S.openIsGroup && !mine && e.sname) inner += '<div class="sname">' + esc(e.sname) + '</div>';
+    if (e.re) inner += parent
+      ? '<button class="reply-quote" type="button">' + esc(replyLabel(parent)) + '</button>'
+      : '<div class="reply-quote">' + label('board.reply') + '</div>';
     if (m && m.ref.startsWith('pf1:')) {
       const f = window.ParlonsFiles.parse(m.ref);
       inner += '<button class="btn ghost private-file-card">' + esc(f ? '📎 ' + f.name + ' · ' + window.ParlonsFiles.size(f.size) : tr('files.private')) + '<br><span data-i18n="files.controls">Transfer controls</span></button>';
@@ -488,18 +507,20 @@
     const box = $('msgs'); if (!box) return;
     const atEnd = !seekingMessage && (scrollToEnd || (box.scrollHeight - box.scrollTop - box.clientHeight < 80));
     let html = '', lastDay = '';
+    const entriesById = new Map(S.msgs.map(entry => [entry.id, entry]));
     for (const e of S.msgs) {
       const d = dayStart(e.time);
       if (d !== lastDay) { html += '<div class="daypill"><span data-day="' + Number(e.time) + '">' + esc(dayLabel(e.time)) + '</span></div>'; lastDay = d; }
-      html += bubbleHtml(e);
+      html += bubbleHtml(e, entriesById.get(e.re));
     }
     box.innerHTML = html;
     box.querySelectorAll('[data-day]').forEach(label => I.render(label, () => dayLabel(Number(label.dataset.day))));
-    const entriesById = new Map(S.msgs.map(entry => [entry.id, entry]));
     box.querySelectorAll('.mrow').forEach(row => {
       const entry = entriesById.get(row.dataset.id);
       I.render(row.querySelector('.message-time'), () => hhmm(entry.time));
       row.querySelector('.message-actions').addEventListener('click', () => messageActions(entry, row));
+      const quote = row.querySelector('button.reply-quote');
+      if (quote) quote.addEventListener('click', () => findMessage({ peer: S.open, id: entry.re }, openSeq));
       row.addEventListener('contextmenu', event => {
         event.preventDefault();
         const link = event.target.closest('a.chat-link');
@@ -535,10 +556,14 @@
   function messageActions(entry, row) {
     if (!entry) return;
     const item = copyableMessage(entry), links = [...new Set([...row.querySelectorAll('a.chat-link')].map(a => a.href))];
+    const canReply = !String(entry.id).startsWith('local-');
     sheet('<div class="h"><span data-i18n="chat.actions">Message actions</span></div>'
+      + (canReply ? '<button class="btn full message-reply">' + label('board.reply') + '</button>' : '')
       + (item.text ? '<button class="btn full message-copy">' + label(item.key) + '</button>' : '')
       + links.map((url, index) => '<button class="btn ghost full whole message-link" data-index="' + index + '">' + esc(url) + '</button>').join('')
-      + (!item.text && !links.length ? '<div class="sub"><span data-i18n="chat.noCopyText">No text to copy.</span></div>' : ''), sh => {
+      + (!canReply && !item.text && !links.length ? '<div class="sub"><span data-i18n="chat.noCopyText">No text to copy.</span></div>' : ''), sh => {
+      const reply = sh.querySelector('.message-reply');
+      if (reply) reply.onclick = () => { closeSheet(); setChatReply(entry); };
       const button = sh.querySelector('.message-copy');
       if (button) button.onclick = () => { closeSheet(); copy(item.text); };
       sh.querySelectorAll('.message-link').forEach(b => b.onclick = () => linkActions(links[Number(b.dataset.index)]));
@@ -692,10 +717,11 @@
   async function sendDraft() {
     const peer = S.open, seq = openSeq; if (!peer) return;
     const body = $('draft').value.trim(); if (!body) return;
-    $('draft').value = ''; $('draft').style.height = 'auto';
-    const local = { id: 'local-' + Date.now() + Math.random().toString(36).slice(2), body, mine: true, time: Date.now(), state: 'sending' };
+    const re = replyTarget ? replyTarget.id : '';
+    $('draft').value = ''; $('draft').style.height = 'auto'; setChatReply(null);
+    const local = { id: 'local-' + Date.now() + Math.random().toString(36).slice(2), body, re, mine: true, time: Date.now(), state: 'sending' };
     if (seq === openSeq) { S.msgs.push(local); renderMsgs(true); }
-    try { await api('chat.send', { peer, body }); await reloadOpenTail(peer, seq); }
+    try { await api('chat.send', re ? { peer, body, re } : { peer, body }); await reloadOpenTail(peer, seq); }
     catch (e) { local.state = 'failed'; if (seq === openSeq) { renderMsgs(false); showSendErr(e.message); } }
   }
   function showSendErr(msg) { const b = $('sendErr'); if (!b) return; I.render(b, () => I.system(msg)); b.hidden = false; setTimeout(() => { b.hidden = true; }, 6000); }
@@ -704,7 +730,8 @@
     const r = await api('chat.conversation', { peer, limit: 30 });
     if (peer !== S.open || seq !== openSeq) return;
     const tail = r.messages || [];
-    S.msgs = S.msgs.filter((m) => !String(m.id).startsWith('local-') || !tail.some((t) => t.mine && (t.body === m.body || (parseMedia(m.body) && parseMedia(t.body) && Number(t.time) >= Number(m.time) - 60000))));
+    S.msgs = S.msgs.filter((m) => !String(m.id).startsWith('local-') || !tail.some((t) => t.mine
+      && (t.re || '') === (m.re || '') && (t.body === m.body || (parseMedia(m.body) && parseMedia(t.body) && Number(t.time) >= Number(m.time) - 60000))));
     for (const t of tail) { const i = S.msgs.findIndex((x) => x.id === t.id); if (i >= 0) S.msgs[i] = t; else S.msgs.push(t); }
     S.msgs.sort((a, b) => Number(a.time) - Number(b.time));
     renderMsgs(true);

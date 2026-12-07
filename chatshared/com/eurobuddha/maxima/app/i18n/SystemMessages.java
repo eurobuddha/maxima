@@ -3363,6 +3363,9 @@ public final class SystemMessages {
             case "Scan a board link": return R.string.l10n_board_scan;
             case "Admin": return R.string.l10n_board_admin;
             case "An admin removed you from this board. You can read what you had; you cannot post.": return R.string.l10n_board_removed_you;
+            case "Message unavailable": return R.string.l10n_server_error_reply_unavailable;
+            case "no such board": return R.string.l10n_server_error_no_board;
+            case "peer or board, mime and data required": return R.string.l10n_server_error_board_media_missing;
             default: return 0;
         }
     }
@@ -3451,6 +3454,9 @@ public final class SystemMessages {
             case "This account has chat, calls and files only; wallet and host controls are disabled": return true;
             case "counter update was not persisted": return true;
             case "counter update failed": return true;
+            case "Message unavailable": return true;
+            case "no such board": return true;
+            case "peer or board, mime and data required": return true;
             default: return false;
         }
     }

@@ -15,6 +15,19 @@ public class ChatMessageTest {
         assertEquals("id1", m.id);
         assertEquals("hello", m.body);
         assertEquals(1234L, m.time);
+        assertEquals("", m.replyTo);
+    }
+
+    @Test
+    public void replySurvivesNativeAndKeetsTextEncoding() {
+        ChatMessage direct = ChatMessage.text("child", "answer", 1234L);
+        direct.replyTo = "original";
+        ChatMessage group = ChatMessage.groupText("child", "group", "answer", 1234L);
+        group.replyTo = direct.replyTo;
+        assertEquals("original", ChatMessage.decode(direct.encode()).replyTo);
+        assertEquals("original", ChatMessage.decode(group.encode()).replyTo);
+        assertEquals("original", KeetsWire.toChatMessage(KeetsWire.decode(KeetsWire.encode(direct, "Me"))).replyTo);
+        assertEquals("", ChatMessage.decode("{\"t\":1,\"re\":\"" + "x".repeat(129) + "\"}").replyTo);
     }
 
     @Test
