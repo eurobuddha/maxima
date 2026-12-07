@@ -11,8 +11,8 @@ android {
         applicationId "com.eurobuddha.maxima.app"
         minSdk 28
         targetSdk 35
-        versionCode 762
-        versionName "0.6.162"
+        versionCode 764
+        versionName "0.6.164"
     }
 
     signingConfigs {

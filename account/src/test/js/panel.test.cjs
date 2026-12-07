@@ -10,7 +10,7 @@ const source = fs.readFileSync(process.env.PARLONS_PANEL_SOURCE || path.join(__d
 function element() {
   const classes = new Set(), attrs = {}, handlers = {}, children = new Map();
   return { nodeType: 1, attrs, handlers, disabled: false, value: '', appended: [], parentElement: {}, textContent: '', innerHTML: '',
-    classList: { contains: k => classes.has(k), toggle(k, on) { on ? classes.add(k) : classes.delete(k); } },
+    classList: { add: k => classes.add(k), contains: k => classes.has(k), toggle(k, on) { on ? classes.add(k) : classes.delete(k); } },
     addEventListener(k, f) { handlers[k] = f; }, setAttribute(k,v) { attrs[k] = v; }, getAttribute(k) { return attrs[k] || null; }, removeAttribute(k) { delete attrs[k]; },
     querySelector(k) { if (!children.has(k)) children.set(k, element()); return children.get(k); },
     appendChild(child) { this.appended.push(child); }, remove() {}, focus() {}, isConnected: false, querySelectorAll() { return []; }, style: {}, scrollHeight: 100, scrollTop: 0, clientHeight: 100 };
@@ -21,19 +21,69 @@ function harness(fetch) {
   const renders = { page: 0, list: 0, messages: 0 };
   const context = vm.createContext({ fetch, document: { body: element(), createElement: () => ({content: {firstElementChild: element()}}), getElementById: node, querySelectorAll: () => [], addEventListener() {}, documentElement: element() },
     window: { icon: () => '', addEventListener() {} }, confirm: () => true, localStorage: { getItem: () => null },
-    setTimeout() {}, clearTimeout() {}, Event: class { constructor(type) { this.type = type; } }, URL, Uint8Array, crypto: require('node:crypto').webcrypto, TextDecoder, atob: s => Buffer.from(s, 'base64').toString('binary'), btoa: s => Buffer.from(s, 'binary').toString('base64'), renders });
-  const expose = `globalThis.panel = { S, api, toast, retryCard, showSendErr, summaryPreview, i18n: I, draftKeydown, renderAdminPassword, renderHostedAccounts, linkText, bubbleHtml, chatPhotos, copyableMessage, insertEmoji, findMessage, refreshPill, loadOlder, reloadOpenTail, loadSummaries, sendFile, wireChatDrop, setConfirm(fn) { globalThis.confirm = fn; }, setFileSender(fn) { sendFile = fn; },
+    setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {}, Event: class { constructor(type) { this.type = type; } }, URL, Uint8Array, crypto: require('node:crypto').webcrypto, TextDecoder, atob: s => Buffer.from(s, 'base64').toString('binary'), btoa: s => Buffer.from(s, 'binary').toString('base64'), renders });
+  const expose = `globalThis.panel = { S, boards, api, toast, retryCard, showSendErr, summaryPreview, i18n: I, draftKeydown, renderAdminPassword, renderHostedAccounts, linkText, bubbleHtml, chatPhotos, copyableMessage, insertEmoji, findMessage, refreshPill, loadOlder, reloadOpenTail, loadSummaries, sendDraft, setChatReply, sendFile, wireChatDrop, setConfirm(fn) { globalThis.confirm = fn; }, setFileSender(fn) { sendFile = fn; },
     wireSwitch: typeof wireSwitch === 'function' ? wireSwitch : null,
     select(peer, group = false) { ++openSeq; S.open = peer; S.openIsGroup = group; S.msgs = [{id: peer, time: 100}]; olderBusy = false; olderDone = false; },
     get seq() { return openSeq; }, get busy() { return olderBusy; }, get done() { return olderDone; } };
     renderChats = () => { renders.page++; }; renderChatsList = () => { renders.list++; }; renderMsgs = () => { renders.messages++; };`;
   assert.match(source, /  boot\(\);\s*\}\)\(\);\s*$/);
-  for (const name of ['messages.js', 'i18n.js', 'private-files.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../../main/resources/panel', name), 'utf8'), context);
+  for (const name of ['messages.js', 'i18n.js', 'private-files.js', 'boards.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../../main/resources/panel', name), 'utf8'), context);
   vm.runInContext(source.replace(/  boot\(\);\s*\}\)\(\);\s*$/, expose + '\n})();'), context);
   return { p: context.panel, node, renders };
 }
 const reply = (body, status = 200) => ({ok: status < 400, status, json: async () => body});
 function deferred() { let resolve; const promise = new Promise(r => resolve = r); return {promise, resolve}; }
+
+test('replies send the target id and render the quote as text', async () => {
+  const calls = [];
+  const h = harness(async (url, options) => {
+    calls.push({url, body: JSON.parse(options.body)});
+    return reply({ok: true, messages: []});
+  });
+  h.p.select('group', true);
+  const parent = {id: 'original', sname: '<Alice>', body: '<literal>'};
+  h.p.setChatReply(parent);
+  h.node('draft').value = 'Hello';
+  await h.p.sendDraft();
+  assert.deepEqual(calls[0].body, {peer: 'group', body: 'Hello', re: 'original'});
+  assert.equal(h.node('chatReply').hidden, true);
+  const quoted = h.p.bubbleHtml(h.p.S.msgs[1], parent);
+  assert.match(quoted, /&lt;Alice&gt;.*&lt;literal&gt;/);
+  assert.doesNotMatch(quoted, /<literal>/);
+});
+
+test('boards allow replies to replies and retain the parent when posting fails', async () => {
+  const board = {id: 'board', name: 'Board', canPost: true};
+  const posts = [
+    {id: 'root', name: 'Alice', body: 'First post'},
+    {id: 'child', re: 'root', name: 'Bob', body: 'First reply'},
+    {id: 'grandchild', re: 'child', name: 'Cara', body: 'Nested reply'},
+  ];
+  const attempts = [];
+  const h = harness(async (url, options) => {
+    if (url === '/api/board.list') return reply({ok: true, boards: [board]});
+    if (url === '/api/board.posts') return reply({ok: true, board, posts});
+    if (url === '/api/board.post') {
+      attempts.push(JSON.parse(options.body));
+      return attempts.length === 1 ? reply({ok: false, error: 'offline'}, 503) : reply({ok: true});
+    }
+    return reply({ok: true});
+  });
+  await h.p.boards.open(board.id);
+  assert.equal(h.node('bPosts').appended.length, 3);
+  h.node('bPosts').appended[2].querySelector('.breply').handlers.click();
+  assert.match(h.node('bReplyTo').textContent, /Cara.*Nested reply/);
+  const draft = h.node('bDraft');
+  draft.value = 'Another reply';
+  const send = h.node('bSend').handlers.click;
+  await send();
+  assert.equal(h.node('bReply').hidden, false);
+  assert.equal(draft.value, 'Another reply');
+  await send();
+  assert.equal(h.node('bReply').hidden, true);
+  assert.deepEqual(attempts, Array(2).fill({id: 'board', body: 'Another reply', re: 'grandchild'}));
+});
 
 test('server failures translate in retained displays while raw API errors and drafts stay intact', async () => {
   const raw = 'no such contact', h = harness(async () => reply({ok:false,error:raw}, 400));

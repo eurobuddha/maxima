@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import com.eurobuddha.maxima.app.i18n.Language;
 import com.eurobuddha.maxima.app.i18n.SystemMessages;
+import com.eurobuddha.maxima.app.chat.ChatReplyView;
 import com.eurobuddha.maxima.app.i18n.LanguageDialog;
 import android.os.Handler;
 import android.os.Looper;
@@ -48,6 +49,7 @@ public final class CloudChatActivity extends AppCompatActivity {
         String sender = "";
         String sname = "";   // group sender display name (never null — bind reads .isEmpty())
         String body;
+        String replyTo = "";
         boolean mine;
         long time;
         long arrived;      // late-relay dual clock
@@ -61,6 +63,8 @@ public final class CloudChatActivity extends AppCompatActivity {
     private boolean mGroup;
     private RecyclerView mList;
     private EditText mInput;
+    private TextView mReplyComposer;
+    private Msg mReplyTo;
     private final List<Msg> mMsgs = new ArrayList<>();
     private final Adapter mAdapter = new Adapter();
     private volatile boolean mBusy;
@@ -244,6 +248,7 @@ public final class CloudChatActivity extends AppCompatActivity {
                                     m.id = str(j, "id");
                                     m.sender = "";
                                     m.body = str(j, "body");
+                                    m.replyTo = str(j, "re");
                                     m.mine = true;
                                     m.time = lng(j, "time");
                                     m.state = str(j, "state");
@@ -277,6 +282,7 @@ public final class CloudChatActivity extends AppCompatActivity {
         }
 
         mInput = findViewById(R.id.chat_input);
+        mReplyComposer = ChatReplyView.composer(findViewById(R.id.chat_composer));
         final android.widget.ImageButton send = findViewById(R.id.btn_chat_send);
         // Send button shows a mic when the field is empty (tap to record a voice note) and a
         // send arrow once there's text — same affordance as Parlons.
@@ -492,6 +498,7 @@ public final class CloudChatActivity extends AppCompatActivity {
         x.sender = str(m, "sender");
         x.sname = str(m, "sname");
         x.body = str(m, "body");
+        x.replyTo = str(m, "re");
         x.mine = bool(m, "mine");
         x.time = lng(m, "time");
         x.arrived = lng(m, "arrived");
@@ -624,7 +631,7 @@ public final class CloudChatActivity extends AppCompatActivity {
             Msg best = null;
             long bestD = 120_000L;
             for (Msg m : zEchoes) {
-                if (!m.body.equals(s.body)) {
+                if (!m.body.equals(s.body) || !m.replyTo.equals(s.replyTo)) {
                     continue;
                 }
                 long d = Math.abs(s.time - m.time);
@@ -648,7 +655,9 @@ public final class CloudChatActivity extends AppCompatActivity {
             JSONObject o = new JSONObject();
             o.put("id", m.id);
             o.put("sender", m.sender);
+            o.put("sname", m.sname);
             o.put("body", m.body);
+            if (!m.replyTo.isEmpty()) o.put("re", m.replyTo);
             o.put("mine", m.mine);
             o.put("time", m.time);
             o.put("state", m.state);
@@ -671,6 +680,7 @@ public final class CloudChatActivity extends AppCompatActivity {
             JSONObject o = new JSONObject();
             o.put("id", m.id);
             o.put("body", m.body);
+            if (!m.replyTo.isEmpty()) o.put("re", m.replyTo);
             o.put("time", m.time);
             o.put("state", m.state);
             arr.add(o);
@@ -685,7 +695,9 @@ public final class CloudChatActivity extends AppCompatActivity {
         if (body.isEmpty()) {
             return;
         }
+        final String parent = mReplyTo == null ? "" : mReplyTo.id;
         mInput.setText("");
+        setReply(null);
         // Optimistic echo: the bubble appears the instant you tap — the round-trip through the
         // relays confirms it behind the scenes. The echo swaps for the server copy on the next
         // fetch/push, or turns ✗ if the RPC itself fails.
@@ -693,6 +705,7 @@ public final class CloudChatActivity extends AppCompatActivity {
         echo.id = "local:" + java.util.UUID.randomUUID();
         echo.sender = "";
         echo.body = body;
+        echo.replyTo = parent;
         echo.mine = true;
         echo.time = System.currentTimeMillis();
         echo.state = "queued";
@@ -708,7 +721,7 @@ public final class CloudChatActivity extends AppCompatActivity {
             public void ok(ParlonsRemote r) {
                 String error = null;
                 try {
-                    JSONObject res = r.send(mPeer, body);
+                    JSONObject res = r.send(mPeer, body, parent);
                     Object ok = res.get("ok");
                     if (!(ok instanceof Boolean) || !((Boolean) ok)) {
                         error = String.valueOf(res.get("error"));
@@ -793,9 +806,21 @@ public final class CloudChatActivity extends AppCompatActivity {
         return t > 0 ? Language.dayLabel(this, t, false) : "";
     }
 
-    /** Long-press a bubble → Copy / Copy tx id (payments) / Save+Share (photos) / Info. */
+    private String replyName(Msg entry) {
+        return entry.mine ? tr(R.string.l10n_chat_you) : entry.sname.isEmpty() ? mName : entry.sname;
+    }
+
+    private void setReply(Msg entry) {
+        mReplyTo = entry;
+        ChatReplyView.compose(mReplyComposer, entry == null ? null : replyName(entry),
+                entry == null ? null : entry.body, () -> setReply(null));
+        if (entry != null) mInput.requestFocus();
+    }
+
+    /** Long-press a bubble to reply or open its other message actions. */
     private void bubbleMenu(Msg m) {
         java.util.List<Integer> items = new ArrayList<>();
+        if (!m.id.startsWith("local:")) items.add(R.string.l10n_board_reply);
         boolean pay = com.eurobuddha.maxima.core.chat.ChatPay.isPayment(m.body);
         boolean media = !pay && com.eurobuddha.maxima.core.chat.ChatMedia.isMedia(m.body);
         String mime = media ? com.eurobuddha.maxima.core.chat.ChatMedia.mime(m.body) : "";
@@ -816,7 +841,9 @@ public final class CloudChatActivity extends AppCompatActivity {
         new LanguageDialog(this)
                 .actions(items, (d, which) -> {
                     int pick = items.get(which);
-                    if (pick == R.string.l10n_chat_copy_contact || pick == R.string.l10n_chat_copy_message || pick == R.string.l10n_chat_copy_caption) {
+                    if (pick == R.string.l10n_board_reply) {
+                        setReply(m);
+                    } else if (pick == R.string.l10n_chat_copy_contact || pick == R.string.l10n_chat_copy_message || pick == R.string.l10n_chat_copy_caption) {
                         copyText(text);
                     } else if (pick == R.string.l10n_desktop_chat_copy_tx) {
                         copyText(com.eurobuddha.maxima.core.chat.ChatPay.txid(m.body));
@@ -1237,13 +1264,16 @@ public final class CloudChatActivity extends AppCompatActivity {
 
     /** Rebind just the row holding this message id (falls back to a full refresh if unknown). */
     private void notifyRow(String zId) {
+        int index = indexOf(zId);
+        if (index >= 0) mAdapter.notifyItemChanged(index);
+        else mAdapter.notifyDataSetChanged();
+    }
+
+    private int indexOf(String zId) {
         for (int i = 0; i < mMsgs.size(); i++) {
-            if (zId.equals(mMsgs.get(i).id)) {
-                mAdapter.notifyItemChanged(i);
-                return;
-            }
+            if (zId.equals(mMsgs.get(i).id)) return i;
         }
-        mAdapter.notifyDataSetChanged();
+        return -1;
     }
 
     /** Photo snapshot of this conversation, including images outside the thumbnail cache. */
@@ -1992,6 +2022,14 @@ public final class CloudChatActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(Holder h, int position) {
             Msg m = mMsgs.get(position);
+            int parentIndex = m.replyTo.isEmpty() ? -1 : indexOf(m.replyTo);
+            Msg parent = parentIndex < 0 ? null : mMsgs.get(parentIndex);
+            ChatReplyView.show(h.quote, m.replyTo, parent == null ? null : replyName(parent),
+                    parent == null ? null : parent.body,
+                    getColor(m.mine ? R.color.ux_bubble_out_text : R.color.ux_bubble_in_text), () -> {
+                        int index = indexOf(m.replyTo);
+                        if (index >= 0) mList.scrollToPosition(index);
+                    });
             // Date separator when the day changes (or the very first message).
             String day = dayLabel(m.time);
             boolean newDay = position == 0
@@ -2122,6 +2160,7 @@ public final class CloudChatActivity extends AppCompatActivity {
         final TextView sender;
         final TextView body;
         final TextView meta;
+        final TextView quote;
         final android.widget.ImageView image;
         final View audio;
         final android.widget.ImageView audioBtn;
@@ -2133,6 +2172,7 @@ public final class CloudChatActivity extends AppCompatActivity {
             datePill = v.findViewById(R.id.date_pill);
             row = v.findViewById(R.id.bubble_row);
             bubble = v.findViewById(R.id.bubble);
+            quote = ChatReplyView.quote(bubble);
             sender = v.findViewById(R.id.bubble_sender);
             body = v.findViewById(R.id.bubble_body);
             meta = v.findViewById(R.id.bubble_meta);

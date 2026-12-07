@@ -23,9 +23,10 @@ import com.eurobuddha.maxima.app.i18n.Language;
 import com.eurobuddha.maxima.app.i18n.LanguageDialog;
 import com.eurobuddha.maxima.app.ui.Avatars;
 import com.eurobuddha.maxima.app.ui.Ui;
+import com.eurobuddha.maxima.app.chat.ChatReplyView;
+import com.eurobuddha.maxima.core.board.BoardThreads;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +80,7 @@ public final class BoardActivity extends AppCompatActivity {
     /** A post as laid out: replies sit under their parent, indented. */
     private static final class Row {
         BoardSource.PostRow post;
-        boolean reply;
+        BoardSource.PostRow parent;
         boolean firstOfSender;
     }
 
@@ -258,43 +259,15 @@ public final class BoardActivity extends AppCompatActivity {
             findViewById(R.id.btn_chat_send).setEnabled(can);
         }
         mRows.clear();
-        Map<String, List<BoardSource.PostRow>> replies = new HashMap<>();
-        Map<String, BoardSource.PostRow> byId = new LinkedHashMap<>();
-        for (BoardSource.PostRow p : mPosts) {
-            byId.put(p.id, p);
-        }
-        List<BoardSource.PostRow> tops = new ArrayList<>();
-        for (BoardSource.PostRow p : mPosts) {
-            if (!p.re.isEmpty() && byId.containsKey(p.re)) {
-                List<BoardSource.PostRow> l = replies.get(p.re);
-                if (l == null) {
-                    l = new ArrayList<>();
-                    replies.put(p.re, l);
-                }
-                l.add(p);
-            } else {
-                tops.add(p);
-            }
-        }
-        String lastSender = null;
-        for (BoardSource.PostRow p : tops) {
-            Row r = new Row();
-            r.post = p;
-            r.firstOfSender = !p.from.equals(lastSender);
-            lastSender = p.from;
-            mRows.add(r);
-            List<BoardSource.PostRow> rs = replies.get(p.id);
-            if (rs != null) {
-                for (BoardSource.PostRow x : rs) {
-                    Row rr = new Row();
-                    rr.post = x;
-                    rr.reply = true;
-                    rr.firstOfSender = true;
-                    mRows.add(rr);
-                }
-                lastSender = null;
-            }
-        }
+        BoardThreads.visit(mPosts, post -> post.id, post -> post.re, (post, parent) -> {
+            Row previous = mRows.isEmpty() ? null : mRows.get(mRows.size() - 1);
+            Row row = new Row();
+            row.post = post;
+            row.parent = parent;
+            row.firstOfSender = parent != null || previous == null || previous.parent != null
+                    || !post.from.equals(previous.post.from);
+            mRows.add(row);
+        });
         mAdapter.notifyDataSetChanged();
         if (b != null && b.joining) {
             Language.setText(mEmpty, Language.msg(R.string.l10n_board_waiting_long));
@@ -334,12 +307,12 @@ public final class BoardActivity extends AppCompatActivity {
         if (body.isEmpty()) {
             return;
         }
-        final String re = mReplyTo == null ? "" : mReplyTo.id;
+        final BoardSource.PostRow parent = mReplyTo;
         mInput.setText("");
         setReply(null);
         mIo.execute(() -> {
             try {
-                BoardSource.PostRow p = s.post(mBoardId, body, re);
+                BoardSource.PostRow p = s.post(mBoardId, body, parent == null ? "" : parent.id);
                 runOnUiThread(() -> {
                     if (isFinishing()) {
                         return;
@@ -349,8 +322,12 @@ public final class BoardActivity extends AppCompatActivity {
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    if (isFinishing()) return;
                     toast(Language.text(this, R.string.l10n_native_chat_operation_failed, String.valueOf(e.getMessage())));
-                    mInput.setText(body);
+                    if (mInput.length() == 0 && mReplyTo == null) {
+                        mInput.setText(body);
+                        setReply(parent);
+                    }
                 });
             }
         });
@@ -779,16 +756,18 @@ public final class BoardActivity extends AppCompatActivity {
 
     private final class VH extends RecyclerView.ViewHolder {
         final android.widget.LinearLayout row;
-        final View bubble;
+        final ViewGroup bubble;
         final TextView who;
         final TextView body;
         final TextView meta;
+        final TextView quote;
         final android.widget.ImageView image;
 
         VH(View v) {
             super(v);
             row = v.findViewById(R.id.bubble_row);
             bubble = v.findViewById(R.id.bubble);
+            quote = ChatReplyView.quote(bubble);
             who = v.findViewById(R.id.bubble_sender);
             body = v.findViewById(R.id.bubble_body);
             meta = v.findViewById(R.id.bubble_meta);
@@ -814,13 +793,25 @@ public final class BoardActivity extends AppCompatActivity {
             BoardSource.PostRow p = r.post;
             int dp12 = Ui.dp(BoardActivity.this, 12);
             h.row.setGravity(p.mine ? Gravity.END : Gravity.START);
-            h.row.setPadding(r.reply && !p.mine ? Ui.dp(BoardActivity.this, 40) : dp12,
+            h.row.setPadding(r.parent != null && !p.mine ? Ui.dp(BoardActivity.this, 40) : dp12,
                     r.firstOfSender ? Ui.dp(BoardActivity.this, 7) : Ui.dp(BoardActivity.this, 1),
-                    r.reply && p.mine ? Ui.dp(BoardActivity.this, 40) : dp12, Ui.dp(BoardActivity.this, 1));
+                    r.parent != null && p.mine ? Ui.dp(BoardActivity.this, 40) : dp12, Ui.dp(BoardActivity.this, 1));
             h.bubble.setBackgroundResource(p.mine
                     ? (r.firstOfSender ? R.drawable.bubble_out : R.drawable.bubble_out_mid)
                     : (r.firstOfSender ? R.drawable.bubble_in : R.drawable.bubble_in_mid));
             h.body.setTextColor(getColor(p.mine ? R.color.ux_bubble_out_text : R.color.ux_bubble_in_text));
+            BoardSource.PostRow parent = r.parent;
+            String who = parent == null ? null : parent.mine ? Language.text(BoardActivity.this, R.string.l10n_chat_you)
+                    : parent.name.isEmpty() ? parent.from : parent.name;
+            ChatReplyView.show(h.quote, p.re, who, parent == null ? null : parent.body,
+                    h.body.getCurrentTextColor(), () -> {
+                        for (int i = 0; i < mRows.size(); i++) {
+                            if (p.re.equals(mRows.get(i).post.id)) {
+                                mList.scrollToPosition(i);
+                                break;
+                            }
+                        }
+                    });
             if (!p.mine && r.firstOfSender) {
                 h.who.setVisibility(View.VISIBLE);
                 h.who.setText(p.name.isEmpty() ? p.from : p.name);

@@ -1113,6 +1113,7 @@ public final class ParlonsControl implements AutoCloseable {
                 o.put("id", safe(e.id));
                 o.put("sender", safe(e.sender));
                 o.put("body", safe(e.body));
+                if (!e.replyTo.isEmpty()) o.put("re", e.replyTo);
                 o.put("mine", e.mine);
                 o.put("time", e.time);
                 o.put("state", safe(e.state));
@@ -1135,12 +1136,16 @@ public final class ParlonsControl implements AutoCloseable {
             JSONObject in = parse(req);
             String peer = str(in, "peer");
             String body = str(in, "body");
+            String replyTo = str(in, "re");
             if (peer.isEmpty() || body.isEmpty()) {
                 return bytes(err("peer and body required"));
             }
             final boolean isGroup = mChat.group(peer) != null;
             if (!isGroup && mNode.contact(peer) == null) {
                 return bytes(err("unknown contact " + peer));
+            }
+            if (!replyTo.isEmpty() && mChat.replyTarget(peer, replyTo) == null) {
+                return bytes(err("Message unavailable"));
             }
             // A send blocks up to the socket timeouts (×addresses, ×members for a group) — on
             // the pump thread that deafened the WHOLE node whenever a peer was offline. Queue
@@ -1152,9 +1157,9 @@ public final class ParlonsControl implements AutoCloseable {
             mSendExec.execute(fpeer, () -> {
                 try {
                     if (isGroup) {
-                        mChat.sendGroup(fpeer, fbody);
+                        mChat.sendGroup(fpeer, fbody, replyTo);
                     } else {
-                        mChat.send(fc, fbody);
+                        mChat.send(fc, fbody, replyTo);
                     }
                 } catch (Exception ignored) {
                 }
@@ -1450,6 +1455,7 @@ public final class ParlonsControl implements AutoCloseable {
                 o.put("id", safe(e.id));
                 o.put("sender", safe(e.sender));
                 o.put("body", safe(e.body));
+                if (!e.replyTo.isEmpty()) o.put("re", e.replyTo);
                 o.put("mine", e.mine);
                 o.put("time", e.time);
                 o.put("state", safe(e.state));
@@ -2684,6 +2690,7 @@ public final class ParlonsControl implements AutoCloseable {
         // manifest routinely exceeds any preview cap — truncation broke pushed photo bubbles.
         // An inline chat message already fit one wire message; the 256K ceiling is far away.
         ev.put("body", safe(e.body));
+        if (!e.replyTo.isEmpty()) ev.put("re", e.replyTo);
         ev.put("id", safe(e.id));
         ev.put("time", e.time);
         ev.put("mine", e.mine);            // sent from one of OUR devices: render as our bubble

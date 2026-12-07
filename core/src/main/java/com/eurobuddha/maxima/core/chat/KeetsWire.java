@@ -30,6 +30,7 @@ public final class KeetsWire {
         /** The sender's display name ("" when they never set one). */
         public String name = "";
         public String ref = "";
+        public String replyTo = "";
         public long ts;
         public String state = "";
         public String addr = "";
@@ -60,6 +61,7 @@ public final class KeetsWire {
         k.body = m.getOrDefault("body", "");
         k.name = m.getOrDefault("name", "");
         k.ref = m.getOrDefault("ref", "");
+        k.replyTo = ChatMessage.replyId(m.get("re"));
         try {
             k.ts = Long.parseLong(m.getOrDefault("ts", "0").trim());
         } catch (NumberFormatException e) {
@@ -95,6 +97,7 @@ public final class KeetsWire {
             case "":
                 c.type = ChatMessage.TYPE_TEXT;
                 c.body = k.body;
+                c.replyTo = k.replyTo;
                 return c;
             case "read":
                 // A KeetChat read receipt covers ref and everything before it.
@@ -159,7 +162,9 @@ public final class KeetsWire {
                     return base(m.id, zMyName, m.time, file.name)
                             .put("state", "file").put("ref", file.ref()).done();
                 }
-                return base(m.id, zMyName, m.time, m.body).done();
+                Json.Writer text = base(m.id, zMyName, m.time, m.body);
+                if (!m.replyTo.isEmpty()) text.put("re", m.replyTo);
+                return text.done();
             case ChatMessage.TYPE_RECEIPT:
                 if (!Receipt.READ.equals(m.state) || m.ref.isEmpty()) {
                     return null;

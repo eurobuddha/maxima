@@ -295,6 +295,8 @@ button:disabled { cursor: default; opacity: .55; }
 .replies { margin-left: 28px; }
 .rpill { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: var(--subtext); background: var(--card2); border-top: 1px solid var(--line); }
 .rpill span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reply-quote { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; border-inline-start: 2px solid currentColor; margin: 2px 0 5px; padding: 3px 6px; color: inherit; background: transparent; text-align: start; font: inherit; font-size: 13px; }
+button.reply-quote { cursor: pointer; }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 .mrow.mine .linkbtn { color: var(--boutsub); }
 .sheet .h2 { font-weight: 600; margin: 12px 0 4px; }

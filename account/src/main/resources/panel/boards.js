@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const POLL_MS = 15000;
-  function create({ api, sheet, closeSheet, esc, toast, el, go, ic, avatar, drawQr, listTime, label, $, copy, linkText, parseMedia, mediaUrl, b64 }) {
+  function create({ api, sheet, closeSheet, esc, toast, el, go, ic, avatar, drawQr, listTime, label, $, copy, linkText, parseMedia, mediaUrl, preview, b64 }) {
     const I = root.ParlonsI18n, tr = I.t;
     const S = { boards: [], open: null, board: null, posts: [], replyTo: null, timer: null, seq: 0 };
 
@@ -143,18 +143,25 @@
       if (!S.posts.length) { box.appendChild(el('<div class="emptyPage" role="status"><span data-i18n="board.noPosts">Nothing posted yet. Start it off.</span></div>')); I.apply(box); return; }
       const byId = new Map(S.posts.map((p) => [p.id, p]));
       const replies = new Map();
-      const tops = [];
+      const pending = [];
       for (const p of S.posts) {
-        if (p.re && byId.has(p.re)) { if (!replies.has(p.re)) replies.set(p.re, []); replies.get(p.re).push(p); } else tops.push(p);
+        if (p.re && byId.has(p.re)) { if (!replies.has(p.re)) replies.set(p.re, []); replies.get(p.re).push(p); }
+        else pending.push(p);
       }
-      for (const p of tops) {
-        box.appendChild(bubble(p, false));
-        const rs = replies.get(p.id) || [];
-        if (rs.length) { const wrap = el('<div class="replies"></div>'); for (const r of rs) wrap.appendChild(bubble(r, true)); box.appendChild(wrap); }
+      const visited = new Set();
+      const stack = S.posts.slice().reverse().concat(pending.reverse());
+      while (stack.length) {
+        const p = stack.pop();
+        if (visited.has(p.id)) continue;
+        const parent = visited.has(p.re) ? byId.get(p.re) : null;
+        box.appendChild(bubble(p, parent, b.canPost !== false));
+        visited.add(p.id);
+        const children = replies.get(p.id) || [];
+        for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
       }
       if (scroll) box.scrollTop = box.scrollHeight;
     }
-    function bubble(p, isReply) {
+    function bubble(p, parent, canReply) {
       const who = p.mine ? tr('chat.you') : (p.name || p.from);
       const m = parseMedia(p.body || '');
       let inner;
@@ -166,28 +173,39 @@
       } else {
         inner = '<div class="body">' + linkText(p.body || '') + '</div>';
       }
-      const row = el('<div class="mrow' + (p.mine ? ' mine' : '') + '"><div class="bubble">' + (p.mine ? '' : '<div class="sname">' + esc(who) + '</div>')
-        + inner + '<div class="meta">' + esc(listTime(p.ts)) + (isReply ? '' : ' · <button class="linkbtn breply">' + esc(tr('board.reply')) + '</button>') + '</div></div></div>');
+      const quote = parent ? replyLabel(parent) : p.re ? tr('board.reply') : '';
+      const row = el('<div class="mrow' + (p.mine ? ' mine' : '') + (parent ? ' replies' : '') + '"><div class="bubble">' + (p.mine ? '' : '<div class="sname">' + esc(who) + '</div>')
+        + (quote ? '<div class="reply-quote">' + esc(quote) + '</div>' : '') + inner + '<div class="meta">' + esc(listTime(p.ts))
+        + (canReply ? ' · <button class="linkbtn breply">' + esc(tr('board.reply')) + '</button>' : '') + '</div></div></div>');
       const rb = row.querySelector('.breply'); if (rb) rb.addEventListener('click', () => setReply(p));
       return row;
+    }
+    function replyLabel(p) {
+      const name = p.mine ? tr('chat.you') : (p.name || p.from);
+      const text = preview(p.body || '').replace(/[\r\n]/g, ' ').slice(0, 120).trim();
+      return tr('board.replyingTo', { name }) + (text ? ' · ' + text : '');
     }
     function setReply(p) {
       S.replyTo = p;
       const pill = $('bReply'); if (!pill) return;
       pill.hidden = !p;
-      if (p) { const m = parseMedia(p.body || ''); $('bReplyTo').textContent = tr('board.replyingTo', { name: p.mine ? tr('chat.you') : (p.name || p.from) }) + ': ' + (m ? '📷 ' + (m.caption || '') : (p.body || '')).slice(0, 80); $('bDraft').focus(); }
+      if (p) { $('bReplyTo').textContent = replyLabel(p); $('bDraft').focus(); }
     }
     function setComposer(on) { const d = $('bDraft'), s = $('bSend'); if (d) d.disabled = !on; if (s) s.disabled = !on; }
     async function send() {
       const d = $('bDraft'); if (!d) return;
       const body = d.value.trim(); if (!body) return;
-      const id = S.open, re = S.replyTo ? S.replyTo.id : '';
+      const id = S.open, seq = S.seq, parent = S.replyTo;
       d.value = ''; d.style.height = 'auto'; setReply(null);
       try {
-        const r = await api('board.post', { id, body, re });
-        if (S.open === id && r.post) { S.posts.push(r.post); render(true); }
+        const r = await api('board.post', { id, body, re: parent ? parent.id : '' });
+        if (S.open === id && S.seq === seq && r.post) { S.posts.push(r.post); render(true); }
         load().then(() => draw());
-      } catch (e) { showErr(e.message); d.value = body; }
+      } catch (e) {
+        if (S.open !== id || S.seq !== seq) return;
+        showErr(e.message);
+        if (!d.value && !S.replyTo) { d.value = body; setReply(parent); }
+      }
     }
 
     // A photo on a board: shrunk HERE (1280 px long edge, JPEG 0.82) so the board stays lean,
