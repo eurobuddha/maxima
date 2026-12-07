@@ -4192,6 +4192,9 @@
     <string name="l10n_server_error_address_required" formatted="false">"请输入地址"</string>
     <string name="l10n_server_error_keets_unsupported" formatted="false">"此引擎无法保存 keets 联系人"</string>
     <string name="l10n_server_error_key_name_required" formatted="false">"请输入密钥和名称"</string>
+    <string name="l10n_server_error_reply_unavailable" formatted="false">"消息不可用"</string>
+    <string name="l10n_server_error_no_board" formatted="false">"此布告板不存在"</string>
+    <string name="l10n_server_error_board_media_missing" formatted="false">"请提供联系人或布告板、媒体类型和数据"</string>
     <string name="l10n_server_error_no_contact" formatted="false">"没有此联系人"</string>
     <string name="l10n_server_error_contact_offline" formatted="false">"对方的目录中没有最新记录，可能处于离线状态"</string>
     <string name="l10n_server_error_peer_body_required" formatted="false">"需要接收方和消息内容"</string>
@@ -4343,4 +4346,30 @@
         <item quantity="other">"%1$d 条新帖子"</item>
     </plurals>
     <string name="l10n_board_removed_you" formatted="false">"管理员已将你移出此布告板。你可以查看已有内容，但不能发帖。"</string>
+    <string name="l10n_update_title" formatted="false">"应用更新"</string>
+    <!-- Arguments: version -->
+    <string name="l10n_update_pill">"更新 %1$s"</string>
+    <string name="l10n_update_pill_tip" formatted="false">"有新版 Parlons Desktop 可用"</string>
+    <!-- Arguments: running, time -->
+    <string name="l10n_update_current">"你正在运行最新版本 v%1$s（检查于 %2$s）。"</string>
+    <!-- Arguments: running -->
+    <string name="l10n_update_not_checked">"正在运行 v%1$s。尚未检查更新。"</string>
+    <!-- Arguments: version, running -->
+    <string name="l10n_update_available">"Parlons Desktop %1$s 已发布（你正在运行 v%2$s）。"</string>
+    <!-- Arguments: date -->
+    <string name="l10n_update_date">"发布于 %1$s"</string>
+    <!-- Arguments: error, running -->
+    <string name="l10n_update_feed_error">"无法读取更新源（%1$s）。正在运行 v%2$s。"</string>
+    <string name="l10n_update_help" formatted="false">"Parlons 每 6 小时检查一次更新源。不会自动安装：校验过的安装包会保存到下载文件夹，由你自己安装。"</string>
+    <string name="l10n_update_check" formatted="false">"立即检查"</string>
+    <string name="l10n_update_checking" formatted="false">"正在检查…"</string>
+    <string name="l10n_update_download" formatted="false">"下载并校验"</string>
+    <string name="l10n_update_downloading" formatted="false">"正在下载——文件在保存前会与更新源进行校验…"</string>
+    <!-- Arguments: path -->
+    <string name="l10n_update_saved">"已保存并校验：%1$s。请用它覆盖安装本应用，然后重新启动。"</string>
+    <!-- Arguments: error -->
+    <string name="l10n_update_failed">"下载失败：%1$s"</string>
+    <string name="l10n_update_show" formatted="false">"在文件夹中显示"</string>
+    <!-- Arguments: url -->
+    <string name="l10n_update_feed_source">"更新源：%1$s"</string>
 </resources>

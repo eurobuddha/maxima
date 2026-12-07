@@ -22601,6 +22601,24 @@
     "ru": "Укажите ключ и имя",
     "uk": "потрібні ключ та ім'я"
   },
+  "serverError.replyUnavailable": {
+    "en": "Message unavailable",
+    "zh-Hans": "消息不可用",
+    "ru": "Сообщение недоступно",
+    "uk": "Повідомлення недоступне"
+  },
+  "serverError.noBoard": {
+    "en": "no such board",
+    "zh-Hans": "此布告板不存在",
+    "ru": "Нет такой доски",
+    "uk": "Такої дошки немає"
+  },
+  "serverError.boardMediaMissing": {
+    "en": "peer or board, mime and data required",
+    "zh-Hans": "请提供联系人或布告板、媒体类型和数据",
+    "ru": "Укажите собеседника или доску, тип медиа и данные",
+    "uk": "Укажіть співрозмовника або дошку, тип медіа та дані"
+  },
   "serverError.noContact": {
     "en": "no such contact",
     "zh-Hans": "没有此联系人",
@@ -23425,5 +23443,107 @@
     "zh-Hans": "管理员已将你移出此布告板。你可以查看已有内容，但不能发帖。",
     "ru": "Администратор удалил вас с этой доски. Старые записи видны, писать нельзя.",
     "uk": "Адміністратор вилучив вас із цієї дошки. Старі дописи видно, дописувати не можна."
+  },
+  "update.title": {
+    "en": "App updates",
+    "zh-Hans": "应用更新",
+    "ru": "Обновления приложения",
+    "uk": "Оновлення застосунку"
+  },
+  "update.pill": {
+    "en": "Update {version}",
+    "zh-Hans": "更新 {version}",
+    "ru": "Обновление {version}",
+    "uk": "Оновлення {version}"
+  },
+  "update.pillTip": {
+    "en": "A newer Parlons Desktop is available",
+    "zh-Hans": "有新版 Parlons Desktop 可用",
+    "ru": "Доступна новая версия Parlons Desktop",
+    "uk": "Доступна нова версія Parlons Desktop"
+  },
+  "update.current": {
+    "en": "You run the newest build, v{running} (checked {time}).",
+    "zh-Hans": "你正在运行最新版本 v{running}（检查于 {time}）。",
+    "ru": "У вас последняя версия, v{running} (проверено в {time}).",
+    "uk": "У вас найновіша версія, v{running} (перевірено о {time})."
+  },
+  "update.notChecked": {
+    "en": "Running v{running}. Not checked for updates yet.",
+    "zh-Hans": "正在运行 v{running}。尚未检查更新。",
+    "ru": "Запущена v{running}. Обновления ещё не проверялись.",
+    "uk": "Запущено v{running}. Оновлення ще не перевірялися."
+  },
+  "update.available": {
+    "en": "Parlons Desktop {version} is available (you run v{running}).",
+    "zh-Hans": "Parlons Desktop {version} 已发布（你正在运行 v{running}）。",
+    "ru": "Доступна Parlons Desktop {version} (у вас v{running}).",
+    "uk": "Доступна Parlons Desktop {version} (у вас v{running})."
+  },
+  "update.date": {
+    "en": "Released {date}",
+    "zh-Hans": "发布于 {date}",
+    "ru": "Выпуск {date}",
+    "uk": "Випуск {date}"
+  },
+  "update.feedError": {
+    "en": "Could not read the update feed ({error}). Running v{running}.",
+    "zh-Hans": "无法读取更新源（{error}）。正在运行 v{running}。",
+    "ru": "Не удалось прочитать ленту обновлений ({error}). Запущена v{running}.",
+    "uk": "Не вдалося прочитати стрічку оновлень ({error}). Запущено v{running}."
+  },
+  "update.help": {
+    "en": "Parlons checks its update feed every 6 hours. Nothing installs by itself: the verified installer is saved to Downloads for you to install.",
+    "zh-Hans": "Parlons 每 6 小时检查一次更新源。不会自动安装：校验过的安装包会保存到下载文件夹，由你自己安装。",
+    "ru": "Parlons проверяет ленту обновлений каждые 6 часов. Ничего не устанавливается само: проверенный установщик сохраняется в «Загрузки», и вы устанавливаете его сами.",
+    "uk": "Parlons перевіряє стрічку оновлень кожні 6 годин. Нічого не встановлюється саме: перевірений інсталятор зберігається в «Завантаження», і ви встановлюєте його самі."
+  },
+  "update.check": {
+    "en": "Check now",
+    "zh-Hans": "立即检查",
+    "ru": "Проверить сейчас",
+    "uk": "Перевірити зараз"
+  },
+  "update.checking": {
+    "en": "Checking…",
+    "zh-Hans": "正在检查…",
+    "ru": "Проверка…",
+    "uk": "Перевірка…"
+  },
+  "update.download": {
+    "en": "Download and verify",
+    "zh-Hans": "下载并校验",
+    "ru": "Скачать и проверить",
+    "uk": "Завантажити й перевірити"
+  },
+  "update.downloading": {
+    "en": "Downloading — the file is verified against the feed before it is saved…",
+    "zh-Hans": "正在下载——文件在保存前会与更新源进行校验…",
+    "ru": "Загрузка — файл сверяется с лентой перед сохранением…",
+    "uk": "Завантаження — файл звіряється зі стрічкою перед збереженням…"
+  },
+  "update.saved": {
+    "en": "Saved and verified: {path}. Install it over this app, then relaunch.",
+    "zh-Hans": "已保存并校验：{path}。请用它覆盖安装本应用，然后重新启动。",
+    "ru": "Сохранено и проверено: {path}. Установите его поверх этого приложения и перезапустите.",
+    "uk": "Збережено й перевірено: {path}. Встановіть його поверх цього застосунку й перезапустіть."
+  },
+  "update.failed": {
+    "en": "Download failed: {error}",
+    "zh-Hans": "下载失败：{error}",
+    "ru": "Не удалось скачать: {error}",
+    "uk": "Не вдалося завантажити: {error}"
+  },
+  "update.show": {
+    "en": "Show in folder",
+    "zh-Hans": "在文件夹中显示",
+    "ru": "Показать в папке",
+    "uk": "Показати в теці"
+  },
+  "update.feedSource": {
+    "en": "Update feed: {url}",
+    "zh-Hans": "更新源：{url}",
+    "ru": "Лента обновлений: {url}",
+    "uk": "Стрічка оновлень: {url}"
   }
 }

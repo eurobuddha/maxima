@@ -3248,6 +3248,9 @@ public final class SystemMessages {
             case "address required": return R.string.l10n_server_error_address_required;
             case "this engine cannot store keets contacts": return R.string.l10n_server_error_keets_unsupported;
             case "key and name required": return R.string.l10n_server_error_key_name_required;
+            case "Message unavailable": return R.string.l10n_server_error_reply_unavailable;
+            case "no such board": return R.string.l10n_server_error_no_board;
+            case "peer or board, mime and data required": return R.string.l10n_server_error_board_media_missing;
             case "no such contact": return R.string.l10n_server_error_no_contact;
             case "their directory has no fresh record — they may be offline": return R.string.l10n_server_error_contact_offline;
             case "peer and body required": return R.string.l10n_server_error_peer_body_required;
@@ -3363,6 +3366,14 @@ public final class SystemMessages {
             case "Scan a board link": return R.string.l10n_board_scan;
             case "Admin": return R.string.l10n_board_admin;
             case "An admin removed you from this board. You can read what you had; you cannot post.": return R.string.l10n_board_removed_you;
+            case "App updates": return R.string.l10n_update_title;
+            case "A newer Parlons Desktop is available": return R.string.l10n_update_pill_tip;
+            case "Parlons checks its update feed every 6 hours. Nothing installs by itself: the verified installer is saved to Downloads for you to install.": return R.string.l10n_update_help;
+            case "Check now": return R.string.l10n_update_check;
+            case "Checking…": return R.string.l10n_update_checking;
+            case "Download and verify": return R.string.l10n_update_download;
+            case "Downloading — the file is verified against the feed before it is saved…": return R.string.l10n_update_downloading;
+            case "Show in folder": return R.string.l10n_update_show;
             default: return 0;
         }
     }
@@ -3400,6 +3411,9 @@ public final class SystemMessages {
             case "address required": return true;
             case "this engine cannot store keets contacts": return true;
             case "key and name required": return true;
+            case "Message unavailable": return true;
+            case "no such board": return true;
+            case "peer or board, mime and data required": return true;
             case "no such contact": return true;
             case "their directory has no fresh record — they may be offline": return true;
             case "peer and body required": return true;
