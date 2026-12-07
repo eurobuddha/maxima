@@ -65,6 +65,8 @@ public final class ChatMessage {
     public long time;
     public String groupId = "";
     public String body = "";
+    /** Optional parent message id, scoped to this conversation. */
+    public String replyTo = "";
     public String groupName = "";
     public final List<String> members = new ArrayList<>();
     public String admin = "";
@@ -169,6 +171,7 @@ public final class ChatMessage {
         if (time > 0) w.putRaw("ts", Long.toString(time));
         if (!groupId.isEmpty()) w.put("gid", groupId);
         if (!body.isEmpty()) w.put("body", body);
+        if (!replyTo.isEmpty()) w.put("re", replyTo);
         if (!groupName.isEmpty()) w.put("name", groupName);
         if (!members.isEmpty()) w.put("members", String.join(",", members));
         if (!admin.isEmpty()) w.put("admin", admin);
@@ -200,6 +203,7 @@ public final class ChatMessage {
         }
         c.groupId = m.getOrDefault("gid", "");
         c.body = m.getOrDefault("body", "");
+        c.replyTo = replyId(m.get("re"));
         c.groupName = m.getOrDefault("name", "");
         c.admin = m.getOrDefault("admin", "");
         c.ref = m.getOrDefault("ref", "");
@@ -222,5 +226,9 @@ public final class ChatMessage {
 
     public boolean isGroup() {
         return type == TYPE_GROUP_TEXT || type == TYPE_ROSTER;
+    }
+
+    static String replyId(String id) {
+        return id == null || id.length() > 128 || id.chars().anyMatch(Character::isISOControl) ? "" : id;
     }
 }

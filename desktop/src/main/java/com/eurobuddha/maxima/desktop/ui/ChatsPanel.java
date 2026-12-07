@@ -89,6 +89,8 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
     /** The open board (mOpen is null then). Boards share the pane, not the chat engine. */
     private String mBoard;
     private com.eurobuddha.maxima.core.board.BoardEngine.Entry mReplyTo;
+    private ChatEngine.Entry mChatReplyTo;
+    private javax.swing.JButton mChatReplyComposer;
     private long mBoardPulled;
     private boolean mNarrow;
     private boolean mLaidOut;
@@ -711,6 +713,7 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         mOpenGroup = group;
         mBoard = null;
         mReplyTo = null;
+        setChatReply(null);
         mShowList = false;
         node.chat().markRead(conversation);
         Language.render(mThreadTitle, () -> titleFor(conversation, group));
@@ -944,6 +947,24 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
             b.add(who);
         }
 
+        if (!e.replyTo.isEmpty()) {
+            ChatEngine.Entry parent = node.chat().replyTarget(mOpen, e.replyTo);
+            javax.swing.JButton quote = new javax.swing.JButton(parent == null
+                    ? Language.text("board.reply") : replyLabel(parent));
+            quote.putClientProperty("html.disable", Boolean.TRUE);
+            quote.setAlignmentX(Component.LEFT_ALIGNMENT);
+            quote.setForeground(fg);
+            quote.setContentAreaFilled(false);
+            quote.setBorder(new EmptyBorder(0, 0, 4, 0));
+            Language.font(quote, t.semibold(11f), quote.getText());
+            if (parent != null) {
+                quote.addActionListener(event -> { mScrollToId = parent.id; applyScrollTo(); });
+            } else {
+                quote.setFocusable(false);
+            }
+            b.add(quote);
+        }
+
         if (media) {
             addMediaTo(b, e.body, e.id, fg);
         } else if (pay) {
@@ -1109,6 +1130,9 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
 
     private void showMessageMenu(Component anchor, ChatEngine.Entry e, int x, int y) {
         javax.swing.JPopupMenu m = new javax.swing.JPopupMenu();
+        javax.swing.JMenuItem reply = Language.bind(new javax.swing.JMenuItem(), Language.msg("board.reply"));
+        reply.addActionListener(event -> setChatReply(e));
+        m.add(reply);
         boolean media = ChatMedia.isMedia(e.body);
         boolean pay = ChatPay.isPayment(e.body);
         boolean card = com.eurobuddha.maxima.core.chat.ChatContact.isCard(e.body);
@@ -1234,7 +1258,34 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         mConvPane.getActionMap().put("paste-image-or-text", new AbstractAction() {
             public void actionPerformed(ActionEvent e) { mInput.paste(); }
         });
-        return bar;
+        JPanel composer = new JPanel(new BorderLayout());
+        composer.setBackground(t.header);
+        mChatReplyComposer = new javax.swing.JButton();
+        mChatReplyComposer.putClientProperty("html.disable", Boolean.TRUE);
+        mChatReplyComposer.setHorizontalAlignment(javax.swing.SwingConstants.LEADING);
+        mChatReplyComposer.setBorder(new EmptyBorder(5, 12, 0, 12));
+        mChatReplyComposer.setContentAreaFilled(false);
+        mChatReplyComposer.setForeground(t.subtext);
+        mChatReplyComposer.setVisible(false);
+        mChatReplyComposer.addActionListener(event -> setChatReply(null));
+        composer.add(mChatReplyComposer, BorderLayout.NORTH);
+        composer.add(bar, BorderLayout.CENTER);
+        return composer;
+    }
+
+    private String replyLabel(ChatEngine.Entry entry) {
+        String who = entry.mine ? Language.text("chat.you") : nameFor(entry.sender);
+        String preview = ChatEngine.replyPreview(entry.body);
+        return Language.text("board.replyingTo", "name", who) + (preview.isEmpty() ? "" : " · " + preview);
+    }
+
+    private void setChatReply(ChatEngine.Entry entry) {
+        mChatReplyTo = entry;
+        mChatReplyComposer.setVisible(entry != null);
+        if (entry != null) {
+            mChatReplyComposer.setText(replyLabel(entry) + " · " + Language.text("board.cancelReply"));
+            mInput.requestFocusInWindow();
+        }
     }
 
     void textSizeChanged(float ratio) {
@@ -1313,16 +1364,23 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         if (txt.isEmpty() || mOpen == null) return;
         final String conversation = mOpen;
         final boolean group = mOpenGroup;
+        final String parent = mChatReplyTo == null ? "" : mChatReplyTo.id;
         mInput.setText("");
+        setChatReply(null);
         new Thread(() -> {
             try {
                 if (group) {
-                    node.chat().sendGroup(conversation, txt);
+                    node.chat().sendGroup(conversation, txt, parent);
                 } else {
                     Contact c = node.port().contact(conversation);
-                    if (c != null) node.chat().send(c, txt);
+                    if (c != null) node.chat().send(c, txt, parent);
                 }
-            } catch (Exception ignored) { }
+            } catch (Exception e) {
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    if (conversation.equals(mOpen) && mInput.getText().isEmpty()) mInput.setText(txt);
+                    info(Language.text("nativeChat.operationFailed", "error", e.getMessage()));
+                });
+            }
             javax.swing.SwingUtilities.invokeLater(() -> { mThreadSig = ""; refresh(); });
         }, "chat-send").start();
     }
@@ -2491,6 +2549,7 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         mOpenGroup = false;
         mBoard = zId;
         mReplyTo = null;
+        setChatReply(null);
         mShowList = false;
         be.markRead(zId);
         Language.render(mThreadTitle, () -> boardTitle(be.board(zId)));
@@ -2548,40 +2607,21 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
             empty.setAlignmentX(Component.LEFT_ALIGNMENT);
             mThread.add(empty);
         }
-        // Threading as on the phone: top-level posts in time order, each followed by its replies.
-        java.util.Map<String, List<com.eurobuddha.maxima.core.board.BoardEngine.Entry>> replies = new java.util.HashMap<>();
-        java.util.Set<String> ids = new java.util.HashSet<>();
-        for (com.eurobuddha.maxima.core.board.BoardEngine.Entry p : posts) ids.add(p.id);
-        List<com.eurobuddha.maxima.core.board.BoardEngine.Entry> tops = new java.util.ArrayList<>();
-        for (com.eurobuddha.maxima.core.board.BoardEngine.Entry p : posts) {
-            if (!p.re.isEmpty() && ids.contains(p.re)) {
-                replies.computeIfAbsent(p.re, x -> new java.util.ArrayList<>()).add(p);
-            } else tops.add(p);
-        }
-        String lastDay = null;
-        String lastSender = null;
-        for (com.eurobuddha.maxima.core.board.BoardEngine.Entry p : tops) {
-            String day = dayKey(p.ts);
-            if (!day.equals(lastDay)) {
-                mThread.add(dateSeparator(p.ts));
+        final String[] lastDay = {null};
+        final String[] lastSender = {null};
+        com.eurobuddha.maxima.core.board.BoardThreads.visit(posts, post -> post.id, post -> post.re, (post, parent) -> {
+            String day = dayKey(post.ts);
+            if (parent == null && !day.equals(lastDay[0])) {
+                mThread.add(dateSeparator(post.ts));
                 mThread.add(k.vgap(4));
-                lastDay = day;
-                lastSender = null;
+                lastDay[0] = day;
+                lastSender[0] = null;
             }
-            boolean first = !p.from.equals(lastSender);
-            lastSender = p.from;
-            List<com.eurobuddha.maxima.core.board.BoardEngine.Entry> rs = replies.get(p.id);
-            mThread.add(boardBubble(b, p, false, first, can));
-            mThread.add(k.vgap(rs == null ? 6 : 2));
-            if (rs != null) {
-                for (com.eurobuddha.maxima.core.board.BoardEngine.Entry r : rs) {
-                    mThread.add(boardBubble(b, r, true, true, can));
-                    mThread.add(k.vgap(2));
-                }
-                mThread.add(k.vgap(6));
-                lastSender = null;
-            }
-        }
+            boolean first = parent != null || !post.from.equals(lastSender[0]);
+            lastSender[0] = parent == null ? post.from : null;
+            mThread.add(boardBubble(b, post, parent, first, can));
+            mThread.add(k.vgap(parent == null ? 6 : 2));
+        });
         mThread.add(Box.createVerticalGlue());
         mThread.revalidate();
         mThread.repaint();
@@ -2594,7 +2634,9 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
 
     private JComponent boardBubble(com.eurobuddha.maxima.core.board.BoardEngine.Board b,
                                    com.eurobuddha.maxima.core.board.BoardEngine.Entry e,
-                                   boolean reply, boolean first, boolean canReply) {
+                                   com.eurobuddha.maxima.core.board.BoardEngine.Entry parent,
+                                   boolean first, boolean canReply) {
+        boolean reply = parent != null;
         boolean mine = e.mine;
         JPanel line = new JPanel();
         line.setOpaque(false);
@@ -2615,6 +2657,21 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
             who.setForeground(DKit.alpha(fg, 200));
             who.setAlignmentX(Component.LEFT_ALIGNMENT);
             bub.add(who);
+        }
+        if (!e.re.isEmpty()) {
+            JLabel quote = new JLabel();
+            quote.putClientProperty("html.disable", Boolean.TRUE);
+            if (parent == null) {
+                Language.bind(quote, Language.msg("board.reply"));
+            } else {
+                String who = parent.mine ? Language.text("chat.you") : b.nameOf(parent.from);
+                String excerpt = ChatEngine.replyPreview(parent.body());
+                quote.setText(Language.text("board.replyingTo", "name", who) + (excerpt.isEmpty() ? "" : " · " + excerpt));
+            }
+            quote.setForeground(fg);
+            quote.setAlignmentX(Component.LEFT_ALIGNMENT);
+            Language.font(quote, t.semibold(11f), quote.getText());
+            bub.add(quote);
         }
         if (ChatMedia.isMedia(e.body())) addMediaTo(bub, e.body(), e.id, fg);
         else bub.add(linkedText(e.body(), fg));
@@ -2677,16 +2734,20 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         com.eurobuddha.maxima.core.board.BoardEngine be = node.boards();
         if (zBody.isEmpty() || be == null || mBoard == null) return;
         final String board = mBoard;
-        final String re = mReplyTo == null ? "" : mReplyTo.id;
+        final com.eurobuddha.maxima.core.board.BoardEngine.Entry parent = mReplyTo;
         mInput.setText("");
         setReply(null);
         new Thread(() -> {
             try {
-                be.post(board, zBody, re);
+                be.post(board, zBody, parent == null ? "" : parent.id);
                 javax.swing.SwingUtilities.invokeLater(() -> { mThreadSig = ""; mLastSig = ""; refresh(); });
             } catch (Exception ex) {
                 javax.swing.SwingUtilities.invokeLater(() -> {
-                    mInput.setText(zBody);
+                    if (!board.equals(mBoard)) return;
+                    if (mInput.getText().isEmpty() && mReplyTo == null) {
+                        mInput.setText(zBody);
+                        setReply(parent);
+                    }
                     info(Language.text("nativeChat.operationFailed", "error", Language.system(ex.getMessage())));
                 });
             }

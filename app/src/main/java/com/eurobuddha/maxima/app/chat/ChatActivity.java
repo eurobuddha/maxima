@@ -53,6 +53,8 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
     private RecyclerView mList;
     private EditText mInput;
     private TextView mSubtitle;
+    private TextView mReplyComposer;
+    private ChatEngine.Entry mReplyTo;
     private TextView mTitle;
     private TextView mAvatar;
     private View mScrollBottom;
@@ -169,6 +171,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
 
         mList = findViewById(R.id.messages);
         mInput = findViewById(R.id.chat_input);
+        mReplyComposer = ChatReplyView.composer(composer);
         mSubtitle = findViewById(R.id.chat_subtitle);
         mTitle = findViewById(R.id.chat_title);
         mAvatar = findViewById(R.id.chat_avatar);
@@ -1416,6 +1419,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
         }
         mSharedFiles = sharedFiles(null);
         if (!previous.equals(mConversation)) {
+            setReply(null);
             ChatEngine chat = MaximaService.chat();
             if (chat != null) {
                 chat.markRead(previous);
@@ -1709,18 +1713,28 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
             toast(tr(R.string.l10n_desktop_chat_not_contact));
             return;
         }
+        final ChatEngine.Entry reply = mReplyTo;
+        final String parent = reply == null ? "" : reply.id;
+        final String conversation = mConversation;
         mInput.setText("");
+        setReply(null);
         mLastSendWasMine = true;
         // Sending opens sockets - one per member for a group.
         new Thread(() -> {
             try {
                 if (g != null) {
-                    chat.sendGroup(g.id, text);
+                    chat.sendGroup(g.id, text, parent);
                 } else {
-                    chat.send(c, text);
+                    chat.send(c, text, parent);
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> toast(tr(R.string.l10n_wallet_send_failed, e.getMessage())));
+                runOnUiThread(() -> {
+                    if (conversation.equals(mConversation) && mInput.length() == 0 && mReplyTo == null) {
+                        mInput.setText(text);
+                        setReply(reply);
+                    }
+                    toast(tr(R.string.l10n_wallet_send_failed, e.getMessage()));
+                });
             }
             runOnUiThread(this::render);
         }, "chat-send").start();
@@ -1812,7 +1826,18 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
                 .show();
     }
 
-    /** Long-press a message: copy its text, or see when it was sent + its state. */
+    private String replyName(ChatEngine.Entry entry) {
+        return entry.mine ? tr(R.string.l10n_chat_you) : Names.contact(MaximaService.port(), entry.sender);
+    }
+
+    private void setReply(ChatEngine.Entry entry) {
+        mReplyTo = entry;
+        ChatReplyView.compose(mReplyComposer, entry == null ? null : replyName(entry),
+                entry == null ? null : entry.body, () -> setReply(null));
+        if (entry != null) mInput.requestFocus();
+    }
+
+    /** Long-press a message to reply, copy, or see its details. */
     private void showMessageMenu(ChatEngine.Entry e) {
         boolean media = com.eurobuddha.maxima.core.chat.ChatMedia.isMedia(e.body);
         final String copyText = media
@@ -1828,6 +1853,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
         final String txid = com.eurobuddha.maxima.core.chat.ChatPay.isPayment(e.body)
                 ? com.eurobuddha.maxima.core.chat.ChatPay.txid(e.body) : "";
         final List<Integer> items = new ArrayList<>();
+        items.add(R.string.l10n_board_reply);
         if (copyText != null && !copyText.isEmpty()) {
             items.add(copyLabel);
         }
@@ -1842,7 +1868,9 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
         new LanguageDialog(this)
                 .actions(items, (d, which) -> {
                     int choice = items.get(which);
-                    if (copyLabel == choice) {
+                    if (choice == R.string.l10n_board_reply) {
+                        setReply(e);
+                    } else if (copyLabel == choice) {
                         android.content.ClipboardManager cm =
                                 getSystemService(android.content.ClipboardManager.class);
                         cm.setPrimaryClip(
@@ -2097,7 +2125,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
 
     private static final class MsgVH extends RecyclerView.ViewHolder {
         final LinearLayout row, bubble;
-        final TextView who, body, meta;
+        final TextView who, body, meta, quote;
         final android.widget.ImageView image;
         final LinearLayout audio;
         final android.widget.ImageView audioBtn;
@@ -2107,6 +2135,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
             super(v);
             row = v.findViewById(R.id.bubble_row);
             bubble = v.findViewById(R.id.bubble);
+            quote = ChatReplyView.quote(bubble);
             who = v.findViewById(R.id.bubble_sender);
             body = v.findViewById(R.id.bubble_body);
             meta = v.findViewById(R.id.bubble_meta);
@@ -2120,6 +2149,14 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
 
     private void bindMessage(MsgVH h, Row r) {
         ChatEngine.Entry e = r.entry;
+        ChatEngine chat = MaximaService.chat();
+        ChatEngine.Entry parent = chat == null ? null : chat.replyTarget(mConversation, e.replyTo);
+        ChatReplyView.show(h.quote, e.replyTo, parent == null ? null : replyName(parent),
+                parent == null ? null : parent.body,
+                getColor(e.mine ? R.color.ux_bubble_out_text : R.color.ux_bubble_in_text), () -> {
+                    int index = rowIndexOf(e.replyTo);
+                    if (index >= 0) mList.scrollToPosition(index);
+                });
         h.body.setOnClickListener(null);
         ChatLinkText.reset(h.body);
         h.body.setTextIsSelectable(!com.eurobuddha.maxima.core.chat.ChatFile.isFile(e.body));

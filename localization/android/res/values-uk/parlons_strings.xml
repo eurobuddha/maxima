@@ -4324,6 +4324,9 @@
     <string name="l10n_server_error_address_required" formatted="false">"потрібна адреса"</string>
     <string name="l10n_server_error_keets_unsupported" formatted="false">"цей рушій не може зберігати контакти keets"</string>
     <string name="l10n_server_error_key_name_required" formatted="false">"потрібні ключ та ім\'я"</string>
+    <string name="l10n_server_error_reply_unavailable" formatted="false">"Повідомлення недоступне"</string>
+    <string name="l10n_server_error_no_board" formatted="false">"Такої дошки немає"</string>
+    <string name="l10n_server_error_board_media_missing" formatted="false">"Укажіть співрозмовника або дошку, тип медіа та дані"</string>
     <string name="l10n_server_error_no_contact" formatted="false">"такого контакту немає"</string>
     <string name="l10n_server_error_contact_offline" formatted="false">"у їхньому каталозі немає свіжого запису — можливо, вони не в мережі"</string>
     <string name="l10n_server_error_peer_body_required" formatted="false">"потрібні співрозмовник і текст"</string>
@@ -4478,4 +4481,30 @@
         <item quantity="other">"%1$d нового допису"</item>
     </plurals>
     <string name="l10n_board_removed_you" formatted="false">"Адміністратор вилучив вас із цієї дошки. Старі дописи видно, дописувати не можна."</string>
+    <string name="l10n_update_title" formatted="false">"Оновлення застосунку"</string>
+    <!-- Arguments: version -->
+    <string name="l10n_update_pill">"Оновлення %1$s"</string>
+    <string name="l10n_update_pill_tip" formatted="false">"Доступна нова версія Parlons Desktop"</string>
+    <!-- Arguments: running, time -->
+    <string name="l10n_update_current">"У вас найновіша версія, v%1$s (перевірено о %2$s)."</string>
+    <!-- Arguments: running -->
+    <string name="l10n_update_not_checked">"Запущено v%1$s. Оновлення ще не перевірялися."</string>
+    <!-- Arguments: version, running -->
+    <string name="l10n_update_available">"Доступна Parlons Desktop %1$s (у вас v%2$s)."</string>
+    <!-- Arguments: date -->
+    <string name="l10n_update_date">"Випуск %1$s"</string>
+    <!-- Arguments: error, running -->
+    <string name="l10n_update_feed_error">"Не вдалося прочитати стрічку оновлень (%1$s). Запущено v%2$s."</string>
+    <string name="l10n_update_help" formatted="false">"Parlons перевіряє стрічку оновлень кожні 6 годин. Нічого не встановлюється саме: перевірений інсталятор зберігається в «Завантаження», і ви встановлюєте його самі."</string>
+    <string name="l10n_update_check" formatted="false">"Перевірити зараз"</string>
+    <string name="l10n_update_checking" formatted="false">"Перевірка…"</string>
+    <string name="l10n_update_download" formatted="false">"Завантажити й перевірити"</string>
+    <string name="l10n_update_downloading" formatted="false">"Завантаження — файл звіряється зі стрічкою перед збереженням…"</string>
+    <!-- Arguments: path -->
+    <string name="l10n_update_saved">"Збережено й перевірено: %1$s. Встановіть його поверх цього застосунку й перезапустіть."</string>
+    <!-- Arguments: error -->
+    <string name="l10n_update_failed">"Не вдалося завантажити: %1$s"</string>
+    <string name="l10n_update_show" formatted="false">"Показати в теці"</string>
+    <!-- Arguments: url -->
+    <string name="l10n_update_feed_source">"Стрічка оновлень: %1$s"</string>
 </resources>

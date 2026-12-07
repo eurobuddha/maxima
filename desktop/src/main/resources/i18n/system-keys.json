@@ -3162,6 +3162,9 @@
   "address required": "serverError.addressRequired",
   "this engine cannot store keets contacts": "serverError.keetsUnsupported",
   "key and name required": "serverError.keyNameRequired",
+  "Message unavailable": "serverError.replyUnavailable",
+  "no such board": "serverError.noBoard",
+  "peer or board, mime and data required": "serverError.boardMediaMissing",
   "no such contact": "serverError.noContact",
   "their directory has no fresh record — they may be offline": "serverError.contactOffline",
   "peer and body required": "serverError.peerBodyRequired",
@@ -3276,5 +3279,13 @@
   "That is not a board link.": "board.invalidLink",
   "Scan a board link": "board.scan",
   "Admin": "board.admin",
-  "An admin removed you from this board. You can read what you had; you cannot post.": "board.removedYou"
+  "An admin removed you from this board. You can read what you had; you cannot post.": "board.removedYou",
+  "App updates": "update.title",
+  "A newer Parlons Desktop is available": "update.pillTip",
+  "Parlons checks its update feed every 6 hours. Nothing installs by itself: the verified installer is saved to Downloads for you to install.": "update.help",
+  "Check now": "update.check",
+  "Checking…": "update.checking",
+  "Download and verify": "update.download",
+  "Downloading — the file is verified against the feed before it is saved…": "update.downloading",
+  "Show in folder": "update.show"
 }

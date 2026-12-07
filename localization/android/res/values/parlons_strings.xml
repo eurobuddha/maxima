@@ -4236,6 +4236,9 @@
     <string name="l10n_server_error_address_required" formatted="false">"address required"</string>
     <string name="l10n_server_error_keets_unsupported" formatted="false">"this engine cannot store keets contacts"</string>
     <string name="l10n_server_error_key_name_required" formatted="false">"key and name required"</string>
+    <string name="l10n_server_error_reply_unavailable" formatted="false">"Message unavailable"</string>
+    <string name="l10n_server_error_no_board" formatted="false">"no such board"</string>
+    <string name="l10n_server_error_board_media_missing" formatted="false">"peer or board, mime and data required"</string>
     <string name="l10n_server_error_no_contact" formatted="false">"no such contact"</string>
     <string name="l10n_server_error_contact_offline" formatted="false">"their directory has no fresh record — they may be offline"</string>
     <string name="l10n_server_error_peer_body_required" formatted="false">"peer and body required"</string>
@@ -4388,4 +4391,30 @@
         <item quantity="other">"%1$d new posts"</item>
     </plurals>
     <string name="l10n_board_removed_you" formatted="false">"An admin removed you from this board. You can read what you had; you cannot post."</string>
+    <string name="l10n_update_title" formatted="false">"App updates"</string>
+    <!-- Arguments: version -->
+    <string name="l10n_update_pill">"Update %1$s"</string>
+    <string name="l10n_update_pill_tip" formatted="false">"A newer Parlons Desktop is available"</string>
+    <!-- Arguments: running, time -->
+    <string name="l10n_update_current">"You run the newest build, v%1$s (checked %2$s)."</string>
+    <!-- Arguments: running -->
+    <string name="l10n_update_not_checked">"Running v%1$s. Not checked for updates yet."</string>
+    <!-- Arguments: version, running -->
+    <string name="l10n_update_available">"Parlons Desktop %1$s is available (you run v%2$s)."</string>
+    <!-- Arguments: date -->
+    <string name="l10n_update_date">"Released %1$s"</string>
+    <!-- Arguments: error, running -->
+    <string name="l10n_update_feed_error">"Could not read the update feed (%1$s). Running v%2$s."</string>
+    <string name="l10n_update_help" formatted="false">"Parlons checks its update feed every 6 hours. Nothing installs by itself: the verified installer is saved to Downloads for you to install."</string>
+    <string name="l10n_update_check" formatted="false">"Check now"</string>
+    <string name="l10n_update_checking" formatted="false">"Checking…"</string>
+    <string name="l10n_update_download" formatted="false">"Download and verify"</string>
+    <string name="l10n_update_downloading" formatted="false">"Downloading — the file is verified against the feed before it is saved…"</string>
+    <!-- Arguments: path -->
+    <string name="l10n_update_saved">"Saved and verified: %1$s. Install it over this app, then relaunch."</string>
+    <!-- Arguments: error -->
+    <string name="l10n_update_failed">"Download failed: %1$s"</string>
+    <string name="l10n_update_show" formatted="false">"Show in folder"</string>
+    <!-- Arguments: url -->
+    <string name="l10n_update_feed_source">"Update feed: %1$s"</string>
 </resources>

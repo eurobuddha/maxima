@@ -25,12 +25,39 @@ public class ChatRemovalPersistenceTest {
         ChatEngine chat = new ChatEngine(port); chat.setStore(store); return chat;
     }
     private static MaximaMessage message(String id, int peer, long time) {
+        return message(ChatMessage.text(id, "private payload " + id, time), peer);
+    }
+
+    private static MaximaMessage message(ChatMessage payload, int peer) {
         MaximaMessage message = new MaximaMessage(); message.mFrom = new MiniData(new byte[]{(byte) peer});
-        message.mTimeMilli = new MiniNumber(time); message.mApplication = new MiniString(ChatMessage.APPLICATION);
-        message.mData = new MiniData(ChatMessage.text(id, "private payload " + id, time).encode().getBytes(StandardCharsets.UTF_8));
+        message.mTimeMilli = new MiniNumber(payload.time); message.mApplication = new MiniString(ChatMessage.APPLICATION);
+        message.mData = new MiniData(payload.encode().getBytes(StandardCharsets.UTF_8));
         return message;
     }
     private static String peer(int value) { return Keys.norm(new MiniData(new byte[]{(byte) value}).to0xString()); }
+
+    @Test public void replyCanArriveFirstAndOnlyResolvesInsideItsConversation() throws Exception {
+        Path dir = tmp.newFolder("reply-store").toPath();
+        long now = System.currentTimeMillis();
+        ChatMessage reply = ChatMessage.text("child", "reply", now);
+        reply.replyTo = "parent";
+        ChatEngine first = chat(new FileStore(dir.toFile()));
+        try {
+            first.onInbound(message(reply, 1), "0xAA");
+            assertEquals("parent", first.message("child").replyTo);
+            assertNull(first.replyTarget(peer(1), "parent"));
+            first.onInbound(message("parent", 1, now - 1), "0xBB");
+        } finally { first.close(); }
+
+        ChatEngine reopened = chat(new FileStore(dir.toFile()));
+        try {
+            String target = reopened.message("child").replyTo;
+            assertEquals("parent", reopened.replyTarget(peer(1), target).id);
+            assertNull(reopened.replyTarget(peer(2), target));
+            assertThrows(IllegalArgumentException.class, () -> reopened.send(
+                    new com.eurobuddha.maxima.core.contacts.Contact(peer(2)), "wrong chat", target));
+        } finally { reopened.close(); }
+    }
 
     @Test public void clearRejectsAnExactReplayBeforeAndAfterRestart() throws Exception {
         Path dir = tmp.newFolder("store").toPath(); FileStore store = new FileStore(dir.toFile());

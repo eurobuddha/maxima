@@ -40,6 +40,7 @@ public final class ChatEngine {
         public final String groupId;     // "" for 1:1
         public final String sender;      // who wrote it
         public final String body;
+        public final String replyTo;
         public final long time;
         public final boolean mine;
         public volatile String state;
@@ -129,11 +130,17 @@ public final class ChatEngine {
 
         Entry(String zId, String zPeer, String zGroupId, String zSender,
               String zBody, long zTime, boolean zMine, String zState) {
+            this(zId, zPeer, zGroupId, zSender, zBody, zTime, zMine, zState, "");
+        }
+
+        Entry(String zId, String zPeer, String zGroupId, String zSender,
+              String zBody, long zTime, boolean zMine, String zState, String zReplyTo) {
             id = zId;
             peer = zPeer;
             groupId = zGroupId;
             sender = zSender;
             body = zBody;
+            replyTo = zId != null && zId.equals(zReplyTo) ? "" : ChatMessage.replyId(zReplyTo);
             time = zTime;
             mine = zMine;
             state = zState;
@@ -409,7 +416,7 @@ public final class ChatEngine {
     }
 
     static String entryToJson(Entry e) {
-        return new Json.Writer()
+        Json.Writer w = new Json.Writer()
                 .put("id", e.id)
                 .put("peer", e.peer)
                 .put("gid", e.groupId)
@@ -419,8 +426,9 @@ public final class ChatEngine {
                 .put("arrived", Long.toString(e.arrived))
                 .put("mine", Boolean.toString(e.mine))
                 .put("state", e.state)
-                .put("delivered", String.join(",", e.deliveredBy()))
-                .done();
+                .put("delivered", String.join(",", e.deliveredBy()));
+        if (!e.replyTo.isEmpty()) w.put("re", e.replyTo);
+        return w.done();
     }
 
     static Entry entryFromJson(String zJson) {
@@ -436,7 +444,7 @@ public final class ChatEngine {
                 m.getOrDefault("body", ""),
                 parseLong(m.get("time")),
                 Boolean.parseBoolean(m.getOrDefault("mine", "false")),
-                m.getOrDefault("state", Receipt.SENT));
+                m.getOrDefault("state", Receipt.SENT), m.getOrDefault("re", ""));
         try {
             e.arrived = Long.parseLong(m.getOrDefault("arrived", "0"));
         } catch (Exception ignored) {
@@ -570,6 +578,31 @@ public final class ChatEngine {
     public Entry message(String zId) {
         awaitLoaded();
         return mMessages.get(zId);
+    }
+
+    /** Look up a quoted message without crossing a conversation boundary. */
+    public Entry replyTarget(String conversation, String id) {
+        if (conversation == null || conversation.isEmpty() || ChatMessage.replyId(id).isEmpty()) return null;
+        Entry e = message(id);
+        return e != null && (e.isGroup() ? conversation.equals(e.groupId) : conversation.equalsIgnoreCase(e.peer))
+                ? e : null;
+    }
+
+    /** A plain-text excerpt, including media and contact cards, for the reply UI. */
+    public static String replyPreview(String body) {
+        if (body == null) return "";
+        String preview = ChatPay.isPayment(body) ? ChatPay.preview(body)
+                : ChatContact.isCard(body) ? ChatContact.preview(body) : ChatMedia.preview(body);
+        int end = Math.min(preview.length(), 120);
+        if (end < preview.length() && Character.isHighSurrogate(preview.charAt(end - 1))) end--;
+        preview = preview.substring(0, end).replace('\n', ' ').replace('\r', ' ').trim();
+        return preview;
+    }
+
+    private void checkReplyTarget(String conversation, String id) {
+        if (id != null && !id.isEmpty() && replyTarget(conversation, id) == null) {
+            throw new IllegalArgumentException("Message unavailable");
+        }
     }
 
     /** A snapshot of every stored message — a single pass for search/audit (read-only). */
@@ -875,14 +908,20 @@ public final class ChatEngine {
     }
 
     public Entry send(Contact zTo, String zBody) {
+        return send(zTo, zBody, "");
+    }
+
+    public Entry send(Contact zTo, String zBody, String zReplyTo) {
         awaitLoaded();
+        checkReplyTarget(zTo.publicKey, zReplyTo);
         String id = newId();
         Entry e = new Entry(id, Keys.norm(zTo.publicKey), "",
                 Keys.norm(mNode.publicKeyHex()), zBody,
-                System.currentTimeMillis(), true, Receipt.QUEUED);
+                System.currentTimeMillis(), true, Receipt.QUEUED, zReplyTo);
         record(e);
 
         ChatMessage cm = ChatMessage.text(id, zBody, e.time);
+        cm.replyTo = e.replyTo;
         boolean ok = deliver(zTo, cm);
         setState(e, ok ? Receipt.SENT : Receipt.FAILED);
         fire(e);   // our own send, with its delivery state: sibling devices mirror it live
@@ -960,6 +999,7 @@ public final class ChatEngine {
                 return false;
             }
             ChatMessage cm = ChatMessage.groupText(e.id, e.groupId, e.body, e.time);
+            cm.replyTo = e.replyTo;
             long now = System.currentTimeMillis();
             java.util.List<String> due = new ArrayList<>();
             for (String m : g.others(mNode.publicKeyHex())) {
@@ -1020,6 +1060,7 @@ public final class ChatEngine {
                 ? ChatMessage.payment(e.id, ChatPay.amount(e.body), "",
                         ChatPay.tokenName(e.body), ChatPay.memo(e.body), ChatPay.txid(e.body), e.time)
                 : ChatMessage.text(e.id, e.body, e.time);
+        cm.replyTo = e.replyTo;
         return deliver(c, cm);
     }
 
@@ -1130,18 +1171,24 @@ public final class ChatEngine {
      * no key they still hold.
      */
     public Entry sendGroup(String zGroupId, String zBody) {
+        return sendGroup(zGroupId, zBody, "");
+    }
+
+    public Entry sendGroup(String zGroupId, String zBody, String zReplyTo) {
         awaitLoaded();
         Group g = mGroups.get(zGroupId);
         if (g == null) {
             throw new IllegalArgumentException("unknown group " + zGroupId);
         }
+        checkReplyTarget(zGroupId, zReplyTo);
         String me = Keys.norm(mNode.publicKeyHex());
         String id = newId();
         Entry e = new Entry(id, "", zGroupId, me, zBody,
-                System.currentTimeMillis(), true, Receipt.QUEUED);
+                System.currentTimeMillis(), true, Receipt.QUEUED, zReplyTo);
         record(e);
 
         ChatMessage cm = ChatMessage.groupText(id, zGroupId, zBody, e.time);
+        cm.replyTo = e.replyTo;
         int sent = fanOutGroup(g.others(me), cm, null);
         setState(e, sent > 0 ? Receipt.SENT : Receipt.FAILED);
         fire(e);   // our own send, with its delivery state: sibling devices mirror it live
@@ -1704,7 +1751,7 @@ public final class ChatEngine {
     private void handleText(String zFrom, ChatMessage zMsg) {
         zMsg.body = deMarker(zMsg.body);
         Entry e = new Entry(zMsg.id, zFrom, "", zFrom, zMsg.body,
-                inboundTime(zMsg), false, Receipt.DELIVERED);
+                inboundTime(zMsg), false, Receipt.DELIVERED, zMsg.replyTo);
         e.arrived = System.currentTimeMillis();
         if (record(e)) {
             fire(e);
@@ -1730,7 +1777,7 @@ public final class ChatEngine {
             return;
         }
         Entry e = new Entry(zMsg.id, "", zMsg.groupId, zFrom, zMsg.body,
-                inboundTime(zMsg), false, Receipt.DELIVERED);
+                inboundTime(zMsg), false, Receipt.DELIVERED, zMsg.replyTo);
         e.arrived = System.currentTimeMillis();
         if (record(e)) {
             fire(e);
