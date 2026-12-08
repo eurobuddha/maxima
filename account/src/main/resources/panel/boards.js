@@ -101,7 +101,7 @@
         + '<div class="titles"><div class="ctitle" id="bTitle">' + esc(name) + '</div><div class="csub" id="bSub">' + esc(S.board ? subtitle(S.board) : '') + '</div></div>'
         + '<button class="ibtn narrow" id="bMore" aria-label="Board details" data-i18n-aria-label="board.details">' + ic('more') + '</button></div>'));
       pane.appendChild(el('<div class="msgs" id="bPosts"><div class="emptyPage" role="status"><span data-i18n="board.loading">Loading the board…</span></div></div>'));
-      pane.appendChild(el('<div class="rpill" id="bReply" hidden><span id="bReplyTo"></span><button class="ibtn" id="bReplyX" aria-label="Cancel reply" data-i18n-aria-label="board.cancelReply">' + ic('close') + '</button></div>'));
+      pane.appendChild(el('<div class="rpill" id="bReply" hidden><div class="reply-quote" id="bReplyTo"></div><button class="ibtn" id="bReplyX" aria-label="Cancel reply" data-i18n-aria-label="board.cancelReply">' + ic('close') + '</button></div>'));
       pane.appendChild(el('<div class="composer"><button class="ibtn" id="bPhoto" title="Photo" data-i18n-title="desktopChat.photoPick">' + ic('plus') + '</button><input type="file" id="bFile" accept="image/*" hidden><div class="ipill"><textarea id="bDraft" aria-label="Post" data-i18n-aria-label="board.post" rows="1" placeholder="Write a post" data-i18n-placeholder="board.placeholder"></textarea></div>'
         + '<button class="sendbtn" id="bSend" title="Post" data-i18n-title="board.post">' + ic('send') + '</button></div><div class="senderr" id="bErr" hidden></div>'));
       I.apply(pane);
@@ -141,23 +141,11 @@
       if (b.joining) { box.appendChild(el('<div class="emptyPage" role="status"><span data-i18n="board.waitingLong">You asked to join. Posts appear once an admin lets you in.</span></div>')); I.apply(box); setComposer(false); return; }
       setComposer(b.canPost !== false);
       if (!S.posts.length) { box.appendChild(el('<div class="emptyPage" role="status"><span data-i18n="board.noPosts">Nothing posted yet. Start it off.</span></div>')); I.apply(box); return; }
+      // Like any chat app: posts stay in the order they were posted; a reply quotes its parent on top.
       const byId = new Map(S.posts.map((p) => [p.id, p]));
-      const replies = new Map();
-      const pending = [];
       for (const p of S.posts) {
-        if (p.re && byId.has(p.re)) { if (!replies.has(p.re)) replies.set(p.re, []); replies.get(p.re).push(p); }
-        else pending.push(p);
-      }
-      const visited = new Set();
-      const stack = S.posts.slice().reverse().concat(pending.reverse());
-      while (stack.length) {
-        const p = stack.pop();
-        if (visited.has(p.id)) continue;
-        const parent = visited.has(p.re) ? byId.get(p.re) : null;
+        const parent = p.re && p.re !== p.id ? byId.get(p.re) || null : null;
         box.appendChild(bubble(p, parent, b.canPost !== false));
-        visited.add(p.id);
-        const children = replies.get(p.id) || [];
-        for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
       }
       if (scroll) box.scrollTop = box.scrollHeight;
     }
@@ -173,23 +161,34 @@
       } else {
         inner = '<div class="body">' + linkText(p.body || '') + '</div>';
       }
-      const quote = parent ? replyLabel(parent) : p.re ? tr('board.reply') : '';
-      const row = el('<div class="mrow' + (p.mine ? ' mine' : '') + (parent ? ' replies' : '') + '"><div class="bubble">' + (p.mine ? '' : '<div class="sname">' + esc(who) + '</div>')
-        + (quote ? '<div class="reply-quote">' + esc(quote) + '</div>' : '') + inner + '<div class="meta">' + esc(listTime(p.ts))
+      const quote = parent ? '<span class="rq-name">' + esc(replyName(parent)) + '</span>' + (replyText(parent) ? '<span class="rq-text">' + esc(replyText(parent)) + '</span>' : '')
+        : p.re ? '<span class="rq-name">' + esc(tr('board.reply')) + '</span>' : '';
+      const row = el('<div class="mrow' + (p.mine ? ' mine' : '') + '" data-id="' + esc(p.id) + '"><div class="bubble">' + (p.mine ? '' : '<div class="sname">' + esc(who) + '</div>')
+        + (quote ? '<div class="reply-quote' + (parent ? ' jump' : '') + '">' + quote + '</div>' : '') + inner + '<div class="meta">' + esc(listTime(p.ts))
         + (canReply ? ' · <button class="linkbtn breply">' + esc(tr('board.reply')) + '</button>' : '') + '</div></div></div>');
       const rb = row.querySelector('.breply'); if (rb) rb.addEventListener('click', () => setReply(p));
+      const rq = parent && row.querySelector('.reply-quote'); if (rq) rq.addEventListener('click', () => jumpTo(parent.id));
       return row;
     }
-    function replyLabel(p) {
-      const name = p.mine ? tr('chat.you') : (p.name || p.from);
-      const text = preview(p.body || '').replace(/[\r\n]/g, ' ').slice(0, 120).trim();
-      return tr('board.replyingTo', { name }) + (text ? ' · ' + text : '');
+    function replyName(p) { return p.mine ? tr('notification.you') : (p.name || p.from); }
+    function replyText(p) { return preview(p.body || '').replace(/[\r\n]/g, ' ').slice(0, 120).trim(); }
+    // Tap a quote: scroll to the post it answers and flash it, as chat apps do.
+    function jumpTo(id) {
+      const box = $('bPosts'); if (!box || !box.querySelectorAll) return;
+      for (const row of box.querySelectorAll('.mrow')) {
+        if (row.dataset && row.dataset.id === id) {
+          row.classList.add('search-hit');
+          row.scrollIntoView({ block: 'center' });
+          setTimeout(() => row.classList.remove('search-hit'), 2000);
+          return;
+        }
+      }
     }
     function setReply(p) {
       S.replyTo = p;
       const pill = $('bReply'); if (!pill) return;
       pill.hidden = !p;
-      if (p) { $('bReplyTo').textContent = replyLabel(p); $('bDraft').focus(); }
+      if (p) { $('bReplyTo').innerHTML = '<span class="rq-name">' + esc(replyName(p)) + '</span>' + (replyText(p) ? '<span class="rq-text">' + esc(replyText(p)) + '</span>' : ''); $('bDraft').focus(); }
     }
     function setComposer(on) { const d = $('bDraft'), s = $('bSend'); if (d) d.disabled = !on; if (s) s.disabled = !on; }
     async function send() {

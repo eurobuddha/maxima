@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parlons</title>
 <link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="cloud-help.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -15,6 +16,7 @@
         <div class="credit" data-i18n="common.powered">Powered by Maxima</div>
       </div>
       <div class="hpill" role="status"><span class="dot" id="dot"></span><span class="ptext" id="state" data-i18n="connection.starting">starting…</span></div>
+      <button class="cloud-help__panel-open" id="parlonsCloudHelpOpen" type="button" aria-haspopup="dialog" aria-label="Parlons Cloud Help" title="Parlons Cloud Help">Help</button>
       <button class="ibtn" id="btnTheme" title="Theme" data-i18n-title="common.theme"></button>
       <button class="ibtn" id="btnSearch" title="Search" data-i18n-title="common.search"></button>
       <button class="ibtn narrow" id="btnMore" title="More" data-i18n-title="common.more"></button>
@@ -34,6 +36,8 @@
   <div class="banner" id="banner" role="status" hidden></div>
   <div class="toast" id="toast" role="status" hidden></div>
 </div>
+<dialog class="cloud-help" id="parlonsCloudHelp"></dialog>
+<script src="cloud-help.js"></script>
 <script src="qr.js"></script>
 <script src="icons.js"></script>
 <script src="messages.js"></script>

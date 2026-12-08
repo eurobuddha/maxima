@@ -292,13 +292,25 @@ button:disabled { cursor: default; opacity: .55; }
 .boards .bhead .h { font-size: 14px; font-weight: 600; color: var(--subtext); }
 .boards .bhead .acts { display: flex; gap: 6px; }
 .boards .bempty { padding: 0 12px 8px; }
-.replies { margin-left: 28px; }
 .rpill { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: var(--subtext); background: var(--card2); border-top: 1px solid var(--line); }
-.rpill span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reply-quote { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; border-inline-start: 2px solid currentColor; margin: 2px 0 5px; padding: 3px 6px; color: inherit; background: transparent; text-align: start; font: inherit; font-size: 13px; }
-button.reply-quote { cursor: pointer; }
+.rpill > .reply-quote { flex: 1; min-width: 0; margin: 0; }
+.reply-quote { display: block; box-sizing: border-box; min-width: 200px; max-width: 100%; border: 0; border-inline-start: 3px solid currentColor; border-radius: 6px; margin: 2px 0 6px; padding: 4px 8px 5px; color: inherit; background: rgba(127, 127, 127, 0.16); background: color-mix(in srgb, currentColor 12%, transparent); text-align: start; font: inherit; }
+.reply-quote .rq-name { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reply-quote .rq-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; opacity: 0.85; white-space: normal; overflow-wrap: anywhere; }
+button.reply-quote, .reply-quote.jump { cursor: pointer; }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 .mrow.mine .linkbtn { color: var(--boutsub); }
 .sheet .h2 { font-weight: 600; margin: 12px 0 4px; }
 .sheet .blink { font-size: 12px; overflow-wrap: anywhere; margin: 6px 0; user-select: all; }
 .sheet .brow { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; }
+
+.cloud-help__panel-open {
+  flex: none;
+  min-height: 36px;
+  margin-inline: 6px;
+  padding: 4px 7px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.cloud-help__panel-open:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

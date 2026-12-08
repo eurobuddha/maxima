@@ -53,7 +53,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
     private RecyclerView mList;
     private EditText mInput;
     private TextView mSubtitle;
-    private TextView mReplyComposer;
+    private View mReplyComposer;
     private ChatEngine.Entry mReplyTo;
     private TextView mTitle;
     private TextView mAvatar;
@@ -181,6 +181,10 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
         mList.setLayoutManager(lm);
         mAdapter = new Adapter();
         mList.setAdapter(mAdapter);
+        ChatReplyView.swipeToReply(mList, position -> {
+            Row row = position < mRows.size() ? mRows.get(position) : null;
+            return row == null || row.type != Row.MSG ? null : () -> setReply(row.entry);
+        });
         ((androidx.recyclerview.widget.SimpleItemAnimator) mList.getItemAnimator())
                 .setSupportsChangeAnimations(false);   // don't flash a bubble on a tick change
 
@@ -1827,7 +1831,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
     }
 
     private String replyName(ChatEngine.Entry entry) {
-        return entry.mine ? tr(R.string.l10n_chat_you) : Names.contact(MaximaService.port(), entry.sender);
+        return entry.mine ? tr(R.string.l10n_notification_you) : Names.contact(MaximaService.port(), entry.sender);
     }
 
     private void setReply(ChatEngine.Entry entry) {
@@ -2125,7 +2129,8 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
 
     private static final class MsgVH extends RecyclerView.ViewHolder {
         final LinearLayout row, bubble;
-        final TextView who, body, meta, quote;
+        final TextView who, body, meta;
+        final View quote;
         final android.widget.ImageView image;
         final LinearLayout audio;
         final android.widget.ImageView audioBtn;
@@ -2154,8 +2159,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
         ChatReplyView.show(h.quote, e.replyTo, parent == null ? null : replyName(parent),
                 parent == null ? null : parent.body,
                 getColor(e.mine ? R.color.ux_bubble_out_text : R.color.ux_bubble_in_text), () -> {
-                    int index = rowIndexOf(e.replyTo);
-                    if (index >= 0) mList.scrollToPosition(index);
+                    ChatReplyView.jumpTo(mList, rowIndexOf(e.replyTo));
                 });
         h.body.setOnClickListener(null);
         ChatLinkText.reset(h.body);
