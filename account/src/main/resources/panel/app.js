@@ -240,6 +240,17 @@
 
   // ---------- routing ----------
   function go(hash) { location.hash = hash; }
+  function openHelpRoute(route) {
+    go('#' + route);
+    document.querySelector('.tabs [data-route="' + route + '"]').focus();
+  }
+  window.ParlonsCloudHelp.mount($('parlonsCloudHelp'), $('parlonsCloudHelpOpen'), {
+    routes: {
+      devices: { label: 'Open Devices', open: () => openHelpRoute('devices') },
+      node: { label: 'Open Node', open: () => openHelpRoute('node') }
+    },
+    openLink: (url) => window.open(url, '_blank', 'noopener,noreferrer')
+  });
   window.addEventListener('hashchange', render);
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => go('#' + b.dataset.route)));
   function render() {
