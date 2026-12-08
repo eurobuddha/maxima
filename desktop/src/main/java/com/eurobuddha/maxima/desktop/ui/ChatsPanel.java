@@ -90,7 +90,7 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
     private String mBoard;
     private com.eurobuddha.maxima.core.board.BoardEngine.Entry mReplyTo;
     private ChatEngine.Entry mChatReplyTo;
-    private javax.swing.JButton mChatReplyComposer;
+    private JPanel mReplyStrip;
     private long mBoardPulled;
     private boolean mNarrow;
     private boolean mLaidOut;
@@ -781,6 +781,66 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         updateScrollFab();
     }
 
+    /**
+     * The quoted message on top of a reply, as chat apps draw it: a bar, the author's name, then up to
+     * three lines of the message being answered. At least 200px wide so a one-word reply still shows
+     * what it answers. Clicking it jumps to the original when {@code jump} is given.
+     */
+    private JPanel quoteBlock(String name, String text, Color fg, Runnable jump) {
+        final int bar = 3, pad = 8;
+        JPanel quote = new JPanel(new BorderLayout()) {
+            @Override protected void paintComponent(java.awt.Graphics g) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(DKit.alpha(fg, 34));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.setColor(fg);
+                g2.fillRect(0, 0, bar, getHeight());
+                g2.dispose();
+            }
+        };
+        quote.setOpaque(false);
+        quote.setBorder(new EmptyBorder(4, bar + pad, 5, pad));
+        quote.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel who = new JLabel(name);
+        who.putClientProperty("html.disable", Boolean.TRUE);
+        Language.font(who, t.semibold(11f), name);
+        who.setForeground(fg);
+        quote.add(who, BorderLayout.NORTH);
+        int minInner = 200 - bar - 2 * pad;
+        int maxInner = Math.max(minInner, bubbleMax() - 26 - bar - 2 * pad);
+        if (!text.isEmpty()) {
+            JTextArea body = new JTextArea(text);
+            body.setEditable(false);
+            body.setFocusable(false);
+            body.setOpaque(false);
+            body.setLineWrap(true);
+            body.setWrapStyleWord(true);
+            body.setBorder(null);
+            Language.font(body, t.font(12f), text);
+            body.setForeground(DKit.alpha(fg, 215));
+            java.awt.FontMetrics fm = body.getFontMetrics(body.getFont());
+            int width = Math.min(maxInner, Math.max(minInner, fm.stringWidth(text) + 2));
+            body.setSize(width, Short.MAX_VALUE);
+            int height = Math.min(body.getPreferredSize().height, 3 * fm.getHeight());
+            body.setPreferredSize(new Dimension(width, height));
+            quote.add(body, BorderLayout.CENTER);
+        } else {
+            quote.add(Box.createHorizontalStrut(minInner), BorderLayout.SOUTH);
+        }
+        if (jump != null) {
+            quote.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            java.awt.event.MouseAdapter click = new java.awt.event.MouseAdapter() {
+                @Override public void mouseClicked(java.awt.event.MouseEvent event) { jump.run(); }
+            };
+            quote.addMouseListener(click);
+            for (Component c : quote.getComponents()) c.addMouseListener(click);
+        }
+        Dimension preferred = quote.getPreferredSize();
+        quote.setMaximumSize(new Dimension(Integer.MAX_VALUE, preferred.height));
+        return quote;
+    }
+
     private int bubbleMax() {
         return Math.max(180, (int) (mPaneWidth * 0.72));
     }
@@ -949,20 +1009,10 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
 
         if (!e.replyTo.isEmpty()) {
             ChatEngine.Entry parent = node.chat().replyTarget(mOpen, e.replyTo);
-            javax.swing.JButton quote = new javax.swing.JButton(parent == null
-                    ? Language.text("board.reply") : replyLabel(parent));
-            quote.putClientProperty("html.disable", Boolean.TRUE);
-            quote.setAlignmentX(Component.LEFT_ALIGNMENT);
-            quote.setForeground(fg);
-            quote.setContentAreaFilled(false);
-            quote.setBorder(new EmptyBorder(0, 0, 4, 0));
-            Language.font(quote, t.semibold(11f), quote.getText());
-            if (parent != null) {
-                quote.addActionListener(event -> { mScrollToId = parent.id; applyScrollTo(); });
-            } else {
-                quote.setFocusable(false);
-            }
-            b.add(quote);
+            b.add(parent == null ? quoteBlock(Language.text("board.reply"), "", fg, null)
+                    : quoteBlock(parent.mine ? Language.text("notification.you") : nameFor(parent.sender),
+                    ChatEngine.replyPreview(parent.body), fg, () -> { mScrollToId = parent.id; applyScrollTo(); }));
+            b.add(Box.createVerticalStrut(5));
         }
 
         if (media) {
@@ -1260,32 +1310,39 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         });
         JPanel composer = new JPanel(new BorderLayout());
         composer.setBackground(t.header);
-        mChatReplyComposer = new javax.swing.JButton();
-        mChatReplyComposer.putClientProperty("html.disable", Boolean.TRUE);
-        mChatReplyComposer.setHorizontalAlignment(javax.swing.SwingConstants.LEADING);
-        mChatReplyComposer.setBorder(new EmptyBorder(5, 12, 0, 12));
-        mChatReplyComposer.setContentAreaFilled(false);
-        mChatReplyComposer.setForeground(t.subtext);
-        mChatReplyComposer.setVisible(false);
-        mChatReplyComposer.addActionListener(event -> setChatReply(null));
-        composer.add(mChatReplyComposer, BorderLayout.NORTH);
+        mReplyStrip = new JPanel(new BorderLayout(8, 0));
+        mReplyStrip.setOpaque(false);
+        mReplyStrip.setBorder(new EmptyBorder(6, 12, 0, 8));
+        mReplyStrip.setVisible(false);
+        composer.add(mReplyStrip, BorderLayout.NORTH);
         composer.add(bar, BorderLayout.CENTER);
         return composer;
     }
 
-    private String replyLabel(ChatEngine.Entry entry) {
-        String who = entry.mine ? Language.text("chat.you") : nameFor(entry.sender);
-        String preview = ChatEngine.replyPreview(entry.body);
-        return Language.text("board.replyingTo", "name", who) + (preview.isEmpty() ? "" : " · " + preview);
+    /** Above the composer while replying: the message being answered, quoted, with an ✕ to cancel. */
+    private void showReplyStrip(String name, String text, Runnable cancel) {
+        mReplyStrip.removeAll();
+        if (name != null) {
+            mReplyStrip.add(quoteBlock(name, text, t.text, null), BorderLayout.CENTER);
+            javax.swing.JButton x = new javax.swing.JButton("✕");
+            x.setContentAreaFilled(false);
+            x.setBorder(new EmptyBorder(4, 8, 4, 8));
+            x.setForeground(t.subtext);
+            x.setToolTipText(Language.text("board.cancelReply"));
+            x.getAccessibleContext().setAccessibleName(Language.text("board.cancelReply"));
+            x.addActionListener(event -> cancel.run());
+            mReplyStrip.add(x, BorderLayout.EAST);
+            mInput.requestFocusInWindow();
+        }
+        mReplyStrip.setVisible(name != null);
+        mReplyStrip.revalidate();
+        mReplyStrip.repaint();
     }
 
     private void setChatReply(ChatEngine.Entry entry) {
         mChatReplyTo = entry;
-        mChatReplyComposer.setVisible(entry != null);
-        if (entry != null) {
-            mChatReplyComposer.setText(replyLabel(entry) + " · " + Language.text("board.cancelReply"));
-            mInput.requestFocusInWindow();
-        }
+        showReplyStrip(entry == null ? null : entry.mine ? Language.text("notification.you") : nameFor(entry.sender),
+                entry == null ? "" : ChatEngine.replyPreview(entry.body), () -> setChatReply(null));
     }
 
     void textSizeChanged(float ratio) {
@@ -2611,16 +2668,16 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         final String[] lastSender = {null};
         com.eurobuddha.maxima.core.board.BoardThreads.visit(posts, post -> post.id, post -> post.re, (post, parent) -> {
             String day = dayKey(post.ts);
-            if (parent == null && !day.equals(lastDay[0])) {
+            if (!day.equals(lastDay[0])) {
                 mThread.add(dateSeparator(post.ts));
                 mThread.add(k.vgap(4));
                 lastDay[0] = day;
                 lastSender[0] = null;
             }
             boolean first = parent != null || !post.from.equals(lastSender[0]);
-            lastSender[0] = parent == null ? post.from : null;
+            lastSender[0] = post.from;
             mThread.add(boardBubble(b, post, parent, first, can));
-            mThread.add(k.vgap(parent == null ? 6 : 2));
+            mThread.add(k.vgap(6));
         });
         mThread.add(Box.createVerticalGlue());
         mThread.revalidate();
@@ -2636,13 +2693,11 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
                                    com.eurobuddha.maxima.core.board.BoardEngine.Entry e,
                                    com.eurobuddha.maxima.core.board.BoardEngine.Entry parent,
                                    boolean first, boolean canReply) {
-        boolean reply = parent != null;
         boolean mine = e.mine;
         JPanel line = new JPanel();
         line.setOpaque(false);
         line.setLayout(new BoxLayout(line, BoxLayout.X_AXIS));
         line.setAlignmentX(Component.LEFT_ALIGNMENT);
-        if (reply) line.setBorder(new EmptyBorder(0, mine ? 0 : 28, 0, mine ? 28 : 0));   // indented under its parent
         Color fg = mine ? t.bubbleOutText : t.bubbleInText;
         Color bg = mine ? t.bubbleOut : t.bubbleIn;
         int R = 8, tail = 3;
@@ -2652,26 +2707,17 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         bub.setBorder(new EmptyBorder(8, 13, 7, 13));
         if (!mine && first) {
             // RULE 1: an unnamed member shows as their full fingerprint, never shortened.
-            JLabel who = new JLabel((reply ? "↳ " : "") + b.nameOf(e.from));
+            JLabel who = new JLabel(b.nameOf(e.from));
             Language.font(who, t.semibold(11f), who.getText());
             who.setForeground(DKit.alpha(fg, 200));
             who.setAlignmentX(Component.LEFT_ALIGNMENT);
             bub.add(who);
         }
         if (!e.re.isEmpty()) {
-            JLabel quote = new JLabel();
-            quote.putClientProperty("html.disable", Boolean.TRUE);
-            if (parent == null) {
-                Language.bind(quote, Language.msg("board.reply"));
-            } else {
-                String who = parent.mine ? Language.text("chat.you") : b.nameOf(parent.from);
-                String excerpt = ChatEngine.replyPreview(parent.body());
-                quote.setText(Language.text("board.replyingTo", "name", who) + (excerpt.isEmpty() ? "" : " · " + excerpt));
-            }
-            quote.setForeground(fg);
-            quote.setAlignmentX(Component.LEFT_ALIGNMENT);
-            Language.font(quote, t.semibold(11f), quote.getText());
-            bub.add(quote);
+            bub.add(parent == null ? quoteBlock(Language.text("board.reply"), "", fg, null)
+                    : quoteBlock(parent.mine ? Language.text("notification.you") : b.nameOf(parent.from),
+                    ChatEngine.replyPreview(parent.body()), fg, null));
+            bub.add(Box.createVerticalStrut(5));
         }
         if (ChatMedia.isMedia(e.body())) addMediaTo(bub, e.body(), e.id, fg);
         else bub.add(linkedText(e.body(), fg));
@@ -2720,14 +2766,12 @@ public final class ChatsPanel extends JPanel implements MaximaWindow.Tab, Maxima
         mReplyTo = zPost;
         com.eurobuddha.maxima.core.board.BoardEngine be = node.boards();
         com.eurobuddha.maxima.core.board.BoardEngine.Board b = be == null || mBoard == null ? null : be.board(mBoard);
-        if (b == null) return;
-        if (zPost == null) {
-            Language.render(mThreadSub, () -> boardSub(b));
-        } else {
-            String who = zPost.mine ? Language.text("chat.you") : b.nameOf(zPost.from);
-            Language.render(mThreadSub, () -> Language.text("board.replyingTo", "name", who) + " · " + Language.text("board.cancelReply"));
-            mInput.requestFocusInWindow();
+        if (zPost == null || b == null) {
+            showReplyStrip(null, "", null);
+            return;
         }
+        showReplyStrip(zPost.mine ? Language.text("notification.you") : b.nameOf(zPost.from),
+                ChatEngine.replyPreview(zPost.body()), () -> setReply(null));
     }
 
     private void postToBoard(String zBody) {

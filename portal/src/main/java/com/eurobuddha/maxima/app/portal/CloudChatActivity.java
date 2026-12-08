@@ -63,7 +63,7 @@ public final class CloudChatActivity extends AppCompatActivity {
     private boolean mGroup;
     private RecyclerView mList;
     private EditText mInput;
-    private TextView mReplyComposer;
+    private View mReplyComposer;
     private Msg mReplyTo;
     private final List<Msg> mMsgs = new ArrayList<>();
     private final Adapter mAdapter = new Adapter();
@@ -205,6 +205,10 @@ public final class CloudChatActivity extends AppCompatActivity {
         lm.setStackFromEnd(true);
         mList.setLayoutManager(lm);
         mList.setAdapter(mAdapter);
+        ChatReplyView.swipeToReply(mList, position -> {
+            Msg m = position < mMsgs.size() ? mMsgs.get(position) : null;
+            return m == null || m.id.startsWith("local:") ? null : () -> setReply(m);
+        });
 
         // Jump-to-latest FAB: shown once the user scrolls a few messages up from the bottom.
         final android.widget.ImageButton jumpFab = findViewById(R.id.btn_scroll_bottom);
@@ -807,7 +811,7 @@ public final class CloudChatActivity extends AppCompatActivity {
     }
 
     private String replyName(Msg entry) {
-        return entry.mine ? tr(R.string.l10n_chat_you) : entry.sname.isEmpty() ? mName : entry.sname;
+        return entry.mine ? tr(R.string.l10n_notification_you) : entry.sname.isEmpty() ? mName : entry.sname;
     }
 
     private void setReply(Msg entry) {
@@ -2027,8 +2031,7 @@ public final class CloudChatActivity extends AppCompatActivity {
             ChatReplyView.show(h.quote, m.replyTo, parent == null ? null : replyName(parent),
                     parent == null ? null : parent.body,
                     getColor(m.mine ? R.color.ux_bubble_out_text : R.color.ux_bubble_in_text), () -> {
-                        int index = indexOf(m.replyTo);
-                        if (index >= 0) mList.scrollToPosition(index);
+                        ChatReplyView.jumpTo(mList, indexOf(m.replyTo));
                     });
             // Date separator when the day changes (or the very first message).
             String day = dayLabel(m.time);
@@ -2160,7 +2163,7 @@ public final class CloudChatActivity extends AppCompatActivity {
         final TextView sender;
         final TextView body;
         final TextView meta;
-        final TextView quote;
+        final View quote;
         final android.widget.ImageView image;
         final View audio;
         final android.widget.ImageView audioBtn;

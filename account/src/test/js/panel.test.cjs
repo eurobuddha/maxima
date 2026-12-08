@@ -51,6 +51,8 @@ test('replies send the target id and render the quote as text', async () => {
   const quoted = h.p.bubbleHtml(h.p.S.msgs[1], parent);
   assert.match(quoted, /&lt;Alice&gt;.*&lt;literal&gt;/);
   assert.doesNotMatch(quoted, /<literal>/);
+  // The quote is a block: the author on one line, then the message being answered, then the reply.
+  assert.match(quoted, /<span class="rq-name">&lt;Alice&gt;<\/span><span class="rq-text">&lt;literal&gt;<\/span><\/button>.*Hello/);
 });
 
 test('boards allow replies to replies and retain the parent when posting fails', async () => {
@@ -73,7 +75,7 @@ test('boards allow replies to replies and retain the parent when posting fails',
   await h.p.boards.open(board.id);
   assert.equal(h.node('bPosts').appended.length, 3);
   h.node('bPosts').appended[2].querySelector('.breply').handlers.click();
-  assert.match(h.node('bReplyTo').textContent, /Cara.*Nested reply/);
+  assert.match(h.node('bReplyTo').innerHTML, /<span class="rq-name">Cara<\/span><span class="rq-text">Nested reply<\/span>/);
   const draft = h.node('bDraft');
   draft.value = 'Another reply';
   const send = h.node('bSend').handlers.click;

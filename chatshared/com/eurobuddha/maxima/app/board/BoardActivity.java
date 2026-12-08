@@ -56,6 +56,7 @@ public final class BoardActivity extends AppCompatActivity {
     private final List<BoardSource.PostRow> mPosts = new ArrayList<>();
     private final List<Row> mRows = new ArrayList<>();
     private BoardSource.PostRow mReplyTo;
+    private View mReplyComposer;
     private RecyclerView mList;
     private TextView mEmpty;
     private TextView mTitle;
@@ -77,7 +78,7 @@ public final class BoardActivity extends AppCompatActivity {
     };
     private boolean mBusy;
 
-    /** A post as laid out: replies sit under their parent, indented. */
+    /** A post as laid out, in posting order; a reply carries the post it quotes. */
     private static final class Row {
         BoardSource.PostRow post;
         BoardSource.PostRow parent;
@@ -121,6 +122,11 @@ public final class BoardActivity extends AppCompatActivity {
         lm.setStackFromEnd(true);
         mList.setLayoutManager(lm);
         mList.setAdapter(mAdapter);
+        mReplyComposer = ChatReplyView.composer(findViewById(R.id.chat_composer));
+        ChatReplyView.swipeToReply(mList, position -> {
+            Row row = position < mRows.size() ? mRows.get(position) : null;
+            return row == null || mBoard == null || !mBoard.canPost || mBoard.joining ? null : () -> setReply(row.post);
+        });
         findViewById(R.id.btn_chat_back).setOnClickListener(v -> finish());
         findViewById(R.id.btn_chat_info).setOnClickListener(v -> details());
         // Boards are text only: the one button is always "send" (the chat layout starts it as a mic).
@@ -135,11 +141,6 @@ public final class BoardActivity extends AppCompatActivity {
         findViewById(R.id.btn_chat_attach).setOnClickListener(v -> pickPhoto());
         findViewById(R.id.btn_chat_camera).setOnClickListener(v -> takePhoto());
         Language.hint(mInput, Language.msg(R.string.l10n_board_placeholder));
-        mSubtitle.setOnClickListener(v -> {
-            if (mReplyTo != null) {
-                setReply(null);
-            }
-        });
         Avatars.apply(findViewById(R.id.chat_avatar), mBoardId, "");
         Language.setText(mEmpty, Language.msg(R.string.l10n_board_loading));
         mEmpty.setVisibility(View.VISIBLE);
@@ -264,8 +265,7 @@ public final class BoardActivity extends AppCompatActivity {
             Row row = new Row();
             row.post = post;
             row.parent = parent;
-            row.firstOfSender = parent != null || previous == null || previous.parent != null
-                    || !post.from.equals(previous.post.from);
+            row.firstOfSender = parent != null || previous == null || !post.from.equals(previous.post.from);
             mRows.add(row);
         });
         mAdapter.notifyDataSetChanged();
@@ -287,14 +287,10 @@ public final class BoardActivity extends AppCompatActivity {
 
     private void setReply(BoardSource.PostRow zPost) {
         mReplyTo = zPost;
-        if (zPost == null) {
-            Language.setText(mSubtitle, subtitle(mBoard));
-        } else {
-            String who = zPost.mine ? Language.text(this, R.string.l10n_chat_you) : zPost.name.isEmpty() ? zPost.from : zPost.name;
-            Language.setText(mSubtitle, Language.join(Language.msg(R.string.l10n_board_replying_to, who), " · ",
-                    Language.msg(R.string.l10n_board_cancel_reply)));
-            mInput.requestFocus();
-        }
+        ChatReplyView.compose(mReplyComposer, zPost == null ? null : zPost.mine
+                        ? Language.text(this, R.string.l10n_notification_you) : zPost.name.isEmpty() ? zPost.from : zPost.name,
+                zPost == null ? null : zPost.body, () -> setReply(null));
+        if (zPost != null) mInput.requestFocus();
     }
 
     private void send() {
@@ -760,7 +756,7 @@ public final class BoardActivity extends AppCompatActivity {
         final TextView who;
         final TextView body;
         final TextView meta;
-        final TextView quote;
+        final View quote;
         final android.widget.ImageView image;
 
         VH(View v) {
@@ -793,21 +789,20 @@ public final class BoardActivity extends AppCompatActivity {
             BoardSource.PostRow p = r.post;
             int dp12 = Ui.dp(BoardActivity.this, 12);
             h.row.setGravity(p.mine ? Gravity.END : Gravity.START);
-            h.row.setPadding(r.parent != null && !p.mine ? Ui.dp(BoardActivity.this, 40) : dp12,
-                    r.firstOfSender ? Ui.dp(BoardActivity.this, 7) : Ui.dp(BoardActivity.this, 1),
-                    r.parent != null && p.mine ? Ui.dp(BoardActivity.this, 40) : dp12, Ui.dp(BoardActivity.this, 1));
+            h.row.setPadding(dp12, r.firstOfSender ? Ui.dp(BoardActivity.this, 7) : Ui.dp(BoardActivity.this, 1),
+                    dp12, Ui.dp(BoardActivity.this, 1));
             h.bubble.setBackgroundResource(p.mine
                     ? (r.firstOfSender ? R.drawable.bubble_out : R.drawable.bubble_out_mid)
                     : (r.firstOfSender ? R.drawable.bubble_in : R.drawable.bubble_in_mid));
             h.body.setTextColor(getColor(p.mine ? R.color.ux_bubble_out_text : R.color.ux_bubble_in_text));
             BoardSource.PostRow parent = r.parent;
-            String who = parent == null ? null : parent.mine ? Language.text(BoardActivity.this, R.string.l10n_chat_you)
+            String who = parent == null ? null : parent.mine ? Language.text(BoardActivity.this, R.string.l10n_notification_you)
                     : parent.name.isEmpty() ? parent.from : parent.name;
             ChatReplyView.show(h.quote, p.re, who, parent == null ? null : parent.body,
                     h.body.getCurrentTextColor(), () -> {
                         for (int i = 0; i < mRows.size(); i++) {
                             if (p.re.equals(mRows.get(i).post.id)) {
-                                mList.scrollToPosition(i);
+                                ChatReplyView.jumpTo(mList, i);
                                 break;
                             }
                         }
