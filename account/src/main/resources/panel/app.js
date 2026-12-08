@@ -369,7 +369,7 @@
       + '<div class="titles"><div class="ctitle">' + esc(S.openName) + '</div><div class="csub" id="csub"></div></div>'
       + '<button class="ibtn" id="cTheme" aria-label="Theme" data-i18n-aria-label="common.theme">' + ic('theme') + '</button><button class="ibtn" id="cVideo" aria-label="Video call" data-i18n-aria-label="call.video">' + ic('videocall') + '</button><button class="ibtn" id="cCall" aria-label="Voice call" data-i18n-aria-label="call.voice">' + ic('call') + '</button><button class="ibtn narrow" id="cMore" aria-label="Conversation details" data-i18n-aria-label="chat.details">' + ic('more') + '</button></div>'));
     pane.appendChild(el('<div class="msgs" id="msgs"><div class="emptyPage" role="status"><span data-i18n="chat.loading">Loading messages…</span></div></div>'));
-    pane.appendChild(el('<div class="rpill" id="chatReply" hidden><span id="chatReplyText"></span><button class="ibtn" id="chatReplyCancel" aria-label="Cancel reply" data-i18n-aria-label="board.cancelReply">' + ic('close') + '</button></div>'));
+    pane.appendChild(el('<div class="rpill" id="chatReply" hidden><div class="reply-quote" id="chatReplyText"></div><button class="ibtn" id="chatReplyCancel" aria-label="Cancel reply" data-i18n-aria-label="board.cancelReply">' + ic('close') + '</button></div>'));
     pane.appendChild(el('<div class="composer"><div class="ipill"><button class="ibtn" id="emojiBtn" title="Emoji" data-i18n-title="chat.emoji">' + ic('emoji') + '</button><textarea id="draft" aria-label="Message" data-i18n-aria-label="chat.message" rows="1" placeholder="Message" data-i18n-placeholder="chat.message"></textarea>'
       + '<input type="file" id="attachFile" hidden><button class="ibtn" id="attachBtn" title="Attach" data-i18n-title="chat.attach">' + ic('attach') + '</button><input type="file" id="photoFile" accept="image/*" hidden><button class="ibtn" id="photoBtn" title="Photo" data-i18n-title="chat.photo">' + ic('camera') + '</button></div>'
       + '<button class="sendbtn" id="sendBtn" title="Send" data-i18n-title="chat.send">' + ic('send') + '</button></div><div class="senderr" id="sendErr" hidden></div>'));
@@ -461,16 +461,17 @@
     return '⋯';
   }
   function waveBars(hex) { const out = []; for (let i = 0; i < hex.length; i++) out.push(parseInt(hex[i], 16) / 15); return out; }
-  function replyLabel(entry) {
-    const name = entry.mine ? tr('chat.you') : (entry.sname || S.openName);
-    const text = preview(entry.body || '').replace(/[\r\n]/g, ' ').slice(0, 120).trim();
-    return tr('board.replyingTo', { name }) + (text ? ' · ' + text : '');
+  function replyName(entry) { return entry.mine ? tr('notification.you') : (entry.sname || S.openName); }
+  function replyText(entry) { return preview(entry.body || '').replace(/[\r\n]/g, ' ').slice(0, 120).trim(); }
+  // The quoted message on top of a reply: who wrote it, then up to three lines of what they wrote.
+  function quoteHtml(name, text) {
+    return '<span class="rq-name">' + esc(name) + '</span>' + (text ? '<span class="rq-text">' + esc(text) + '</span>' : '');
   }
   function setChatReply(entry) {
     replyTarget = entry;
     $('chatReply').hidden = !entry;
     if (entry) {
-      $('chatReplyText').textContent = replyLabel(entry);
+      $('chatReplyText').innerHTML = quoteHtml(replyName(entry), replyText(entry));
       $('draft').focus();
     }
   }
@@ -479,8 +480,8 @@
     let inner = '';
     if (S.openIsGroup && !mine && e.sname) inner += '<div class="sname">' + esc(e.sname) + '</div>';
     if (e.re) inner += parent
-      ? '<button class="reply-quote" type="button">' + esc(replyLabel(parent)) + '</button>'
-      : '<div class="reply-quote">' + label('board.reply') + '</div>';
+      ? '<button class="reply-quote" type="button">' + quoteHtml(replyName(parent), replyText(parent)) + '</button>'
+      : '<div class="reply-quote"><span class="rq-name">' + label('board.reply') + '</span></div>';
     if (m && m.ref.startsWith('pf1:')) {
       const f = window.ParlonsFiles.parse(m.ref);
       inner += '<button class="btn ghost private-file-card">' + esc(f ? '📎 ' + f.name + ' · ' + window.ParlonsFiles.size(f.size) : tr('files.private')) + '<br><span data-i18n="files.controls">Transfer controls</span></button>';
