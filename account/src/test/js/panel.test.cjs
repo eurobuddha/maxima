@@ -7,9 +7,12 @@ const vm = require('node:vm');
 // Exercise the shipped script in a VM with just its browser boundary stubbed. No accounts,
 // sockets, production test hooks or duplicate implementation of the async state machine.
 const source = fs.readFileSync(process.env.PARLONS_PANEL_SOURCE || path.join(__dirname, '../../main/resources/panel/app.js'), 'utf8');
+let currentDocument = null;   // the stub document of the harness being built (Cloud Help reads dialog.ownerDocument)
 function element() {
   const classes = new Set(), attrs = {}, handlers = {}, children = new Map();
   return { nodeType: 1, attrs, handlers, disabled: false, value: '', appended: [], parentElement: {}, textContent: '', innerHTML: '',
+    ownerDocument: currentDocument, content: { get firstElementChild() { return this.child || (this.child = element()); } }, open: false,
+    append(...nodes) { this.appended.push(...nodes); }, before() {}, showModal() { this.open = true; }, close() { this.open = false; },
     classList: { add: k => classes.add(k), contains: k => classes.has(k), toggle(k, on) { on ? classes.add(k) : classes.delete(k); } },
     addEventListener(k, f) { handlers[k] = f; }, setAttribute(k,v) { attrs[k] = v; }, getAttribute(k) { return attrs[k] || null; }, removeAttribute(k) { delete attrs[k]; },
     querySelector(k) { if (!children.has(k)) children.set(k, element()); return children.get(k); },
@@ -19,7 +22,10 @@ function harness(fetch) {
   const nodes = new Map();
   const node = id => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); };
   const renders = { page: 0, list: 0, messages: 0 };
-  const context = vm.createContext({ fetch, document: { body: element(), createElement: () => ({content: {firstElementChild: element()}}), getElementById: node, querySelectorAll: () => [], addEventListener() {}, documentElement: element() },
+  const document = { body: null, createElement: () => element(), getElementById: node, querySelectorAll: () => [], addEventListener() {}, documentElement: null };
+  currentDocument = document;
+  document.body = element(); document.documentElement = element();
+  const context = vm.createContext({ fetch, document,
     window: { icon: () => '', addEventListener() {} }, confirm: () => true, localStorage: { getItem: () => null },
     setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {}, Event: class { constructor(type) { this.type = type; } }, URL, Uint8Array, crypto: require('node:crypto').webcrypto, TextDecoder, atob: s => Buffer.from(s, 'base64').toString('binary'), btoa: s => Buffer.from(s, 'binary').toString('base64'), renders });
   const expose = `globalThis.panel = { S, boards, api, toast, retryCard, showSendErr, summaryPreview, i18n: I, draftKeydown, renderAdminPassword, renderHostedAccounts, linkText, bubbleHtml, chatPhotos, copyableMessage, insertEmoji, findMessage, refreshPill, loadOlder, reloadOpenTail, loadSummaries, sendDraft, setChatReply, sendFile, wireChatDrop, setConfirm(fn) { globalThis.confirm = fn; }, setFileSender(fn) { sendFile = fn; },
@@ -28,7 +34,9 @@ function harness(fetch) {
     get seq() { return openSeq; }, get busy() { return olderBusy; }, get done() { return olderDone; } };
     renderChats = () => { renders.page++; }; renderChatsList = () => { renders.list++; }; renderMsgs = () => { renders.messages++; };`;
   assert.match(source, /  boot\(\);\s*\}\)\(\);\s*$/);
-  for (const name of ['messages.js', 'i18n.js', 'private-files.js', 'boards.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../../main/resources/panel', name), 'utf8'), context);
+  for (const name of ['messages.js', 'i18n.js', 'private-files.js', 'boards.js', 'cloud-help.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../../main/resources/panel', name), 'utf8'), context);
+  // In a browser window IS globalThis; the VM keeps them apart, so hand Cloud Help to window as the page sees it.
+  context.window.ParlonsCloudHelp = context.ParlonsCloudHelp;
   vm.runInContext(source.replace(/  boot\(\);\s*\}\)\(\);\s*$/, expose + '\n})();'), context);
   return { p: context.panel, node, renders };
 }
