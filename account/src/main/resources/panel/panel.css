@@ -303,3 +303,14 @@ button.reply-quote, .reply-quote.jump { cursor: pointer; }
 .sheet .h2 { font-weight: 600; margin: 12px 0 4px; }
 .sheet .blink { font-size: 12px; overflow-wrap: anywhere; margin: 6px 0; user-select: all; }
 .sheet .brow { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; }
+
+.cloud-help__panel-open {
+  flex: none;
+  min-height: 36px;
+  margin-inline: 6px;
+  padding: 4px 7px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.cloud-help__panel-open:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
