@@ -4507,4 +4507,5 @@
     <string name="l10n_update_show" formatted="false">"Показати в теці"</string>
     <!-- Arguments: url -->
     <string name="l10n_update_feed_source">"Стрічка оновлень: %1$s"</string>
+    <string name="l10n_backup_old_app_installed" formatted="false">"На цьому телефоні досі встановлено старий Parlons. Спершу зробіть резервну копію в старому Parlons, потім видаліть його, і лише тоді відновлюйте тут. Одна ідентичність ніколи не повинна працювати у двох застосунках одночасно: її гаманець двічі підпише тими самими одноразовими ключами."</string>
 </resources>

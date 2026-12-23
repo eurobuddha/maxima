@@ -4372,4 +4372,5 @@
     <string name="l10n_update_show" formatted="false">"在文件夹中显示"</string>
     <!-- Arguments: url -->
     <string name="l10n_update_feed_source">"更新源：%1$s"</string>
+    <string name="l10n_backup_old_app_installed" formatted="false">"此手机上仍安装着旧版 Parlons。请先在旧版 Parlons 中备份,然后将其卸载,再在这里恢复。同一身份绝不能同时在两个应用中运行:其钱包会重复使用同一次性密钥签名。"</string>
 </resources>

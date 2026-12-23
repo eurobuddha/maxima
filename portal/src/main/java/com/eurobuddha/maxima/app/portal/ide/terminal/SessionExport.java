@@ -160,7 +160,7 @@ public final class SessionExport {
             try { fos.close(); } catch (IOException ignored) {}
         }
 
-        Uri uri = FileProvider.getUriForFile(ctx, "com.eurobuddha.parlons.cloud.payloads", out);
+        Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".payloads", out);
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
         send.putExtra(Intent.EXTRA_STREAM, uri);

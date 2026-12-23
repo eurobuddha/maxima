@@ -162,7 +162,7 @@ public final class WalletPublisher {
 
     /** Is minimaCore installed on this phone at all? */
     public static boolean coreInstalled(Context zCtx) {
-        for (String target : new String[]{CORE_PKG, "com.eurobuddha.minimablock", "com.eurobuddha.pandamonium"}) {
+        for (String target : new String[]{"ltd.pickledigital.pandaminima", CORE_PKG, "com.eurobuddha.minimablock", "com.eurobuddha.pandamonium"}) {
             try { zCtx.getPackageManager().getPackageInfo(target, 0); return true; }
             catch (android.content.pm.PackageManager.NameNotFoundException absent) { }
         }

@@ -3287,5 +3287,6 @@
   "Checking…": "update.checking",
   "Download and verify": "update.download",
   "Downloading — the file is verified against the feed before it is saved…": "update.downloading",
-  "Show in folder": "update.show"
+  "Show in folder": "update.show",
+  "The old Parlons is still installed on this phone. Make your backup in the old Parlons first, then uninstall it, then restore here. One identity must never run in two apps at once: its wallet would sign with the same one-time keys twice.": "backup.oldAppInstalled"
 }

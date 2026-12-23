@@ -3374,6 +3374,7 @@ public final class SystemMessages {
             case "Download and verify": return R.string.l10n_update_download;
             case "Downloading — the file is verified against the feed before it is saved…": return R.string.l10n_update_downloading;
             case "Show in folder": return R.string.l10n_update_show;
+            case "The old Parlons is still installed on this phone. Make your backup in the old Parlons first, then uninstall it, then restore here. One identity must never run in two apps at once: its wallet would sign with the same one-time keys twice.": return R.string.l10n_backup_old_app_installed;
             default: return 0;
         }
     }

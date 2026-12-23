@@ -18,20 +18,21 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.eurobuddha.parlons.cloud"
+        applicationId "ltd.pickledigital.parlons.cloud"   // 0.3.0: new family key, new package (owner 2026-12-23)
         minSdk 28
         targetSdk 35
-        versionCode 310
-        versionName "0.2.110"
+        versionCode 400
+        versionName "0.3.0"
     }
 
     signingConfigs {
         release {
-            if (project.hasProperty('MINIMA_FAMILY_RELEASE_STORE_FILE')) {
-                storeFile file(MINIMA_FAMILY_RELEASE_STORE_FILE)
-                storePassword MINIMA_FAMILY_RELEASE_STORE_PASSWORD
-                keyAlias MINIMA_FAMILY_RELEASE_KEY_ALIAS
-                keyPassword MINIMA_FAMILY_RELEASE_KEY_PASSWORD
+            // 0.3.0: the NEW family key (the old Minima Family key is lost, owner 2026-12-23).
+            if (project.hasProperty('PANDAMINIMA_RELEASE_STORE_FILE')) {
+                storeFile file(PANDAMINIMA_RELEASE_STORE_FILE)
+                storePassword PANDAMINIMA_RELEASE_STORE_PASSWORD
+                keyAlias PANDAMINIMA_RELEASE_KEY_ALIAS
+                keyPassword PANDAMINIMA_RELEASE_KEY_PASSWORD
             }
         }
     }
@@ -39,7 +40,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            if (project.hasProperty('MINIMA_FAMILY_RELEASE_STORE_FILE')) {
+            if (project.hasProperty('PANDAMINIMA_RELEASE_STORE_FILE')) {
                 signingConfig signingConfigs.release
             }
         }
@@ -121,5 +122,13 @@ tasks.register('publishToDist') {
 afterEvaluate {
     tasks.matching { it.name == 'assembleRelease' }.configureEach {
         finalizedBy 'publishToDist'
+    }
+}
+
+// A release is never signed with anything but the new family key: fail instead of shipping unsigned/debug.
+gradle.taskGraph.whenReady { g ->
+    if (g.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') && (it.name.startsWith('assemble') || it.name.startsWith('package')) }
+            && !project.hasProperty('PANDAMINIMA_RELEASE_STORE_FILE')) {
+        throw new GradleException('Release needs the new family key: PANDAMINIMA_RELEASE_* in ~/.gradle/gradle.properties')
     }
 }

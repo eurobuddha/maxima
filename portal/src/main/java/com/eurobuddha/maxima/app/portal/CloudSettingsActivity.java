@@ -353,7 +353,8 @@ public final class CloudSettingsActivity extends AppCompatActivity {
             TextView openCore = PortalUi.ghost(c, Language.msg(R.string.l10n_native_settings_open_core));
             openCore.setOnClickListener(v -> {
                 Intent i = getPackageManager()
-                        .getLaunchIntentForPackage("com.eurobuddha.minimacore");
+                        .getLaunchIntentForPackage("ltd.pickledigital.pandaminima");
+                if (i == null) i = getPackageManager().getLaunchIntentForPackage("com.eurobuddha.minimacore");
                 if (i == null) i = getPackageManager().getLaunchIntentForPackage("com.eurobuddha.minimablock");
                 if (i == null) i = getPackageManager().getLaunchIntentForPackage("com.eurobuddha.pandamonium");
                 if (i != null) {

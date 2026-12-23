@@ -4507,4 +4507,5 @@
     <string name="l10n_update_show" formatted="false">"Показать в папке"</string>
     <!-- Arguments: url -->
     <string name="l10n_update_feed_source">"Лента обновлений: %1$s"</string>
+    <string name="l10n_backup_old_app_installed" formatted="false">"На этом телефоне всё ещё установлен старый Parlons. Сначала сделайте резервную копию в старом Parlons, затем удалите его и только потом восстанавливайте здесь. Одна личность никогда не должна работать в двух приложениях одновременно: её кошелёк дважды подпишет одними и теми же одноразовыми ключами."</string>
 </resources>

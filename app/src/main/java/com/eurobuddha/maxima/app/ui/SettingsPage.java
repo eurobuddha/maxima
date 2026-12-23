@@ -438,6 +438,11 @@ public final class SettingsPage implements Page {
                         mAct.toast(tr(R.string.l10n_native_dialog_enter_phrase));
                         return;
                     }
+                    if (com.eurobuddha.maxima.app.OldParlons.installed(mAct)) {   // 0.7.0: one seed, one signer
+                        new LanguageDialog(mAct).setMessage(Language.msg(R.string.l10n_backup_old_app_installed))
+                                .setPositiveButton(Language.msg(R.string.l10n_common_ok), null).show();
+                        return;
+                    }
                     try {
                         SeedStore.ImportResult r = SeedStore.importPhrase(mAct, phrase, anyPhrase.isChecked());
                         CharSequence warn = anyPhrase.isChecked() ? Language.msg(R.string.l10n_native_dialog_custom_restored)

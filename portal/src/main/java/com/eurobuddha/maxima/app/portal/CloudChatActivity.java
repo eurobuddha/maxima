@@ -1348,7 +1348,7 @@ public final class CloudChatActivity extends AppCompatActivity {
                     b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, os);
                 }
                 final android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
-                        this, "com.eurobuddha.parlons.cloud.payloads", f);
+                        this, getPackageName() + ".payloads", f);
                 runOnUiThread(() -> {
                     Intent i = new Intent(Intent.ACTION_SEND);
                     i.setType("image/jpeg");
@@ -1487,7 +1487,7 @@ public final class CloudChatActivity extends AppCompatActivity {
             dir.mkdirs();
             java.io.File f = new java.io.File(dir, "capture.jpg");
             mCaptureUri = androidx.core.content.FileProvider.getUriForFile(
-                    this, "com.eurobuddha.parlons.cloud.payloads", f);
+                    this, getPackageName() + ".payloads", f);
             Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
             i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, mCaptureUri);
             i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);

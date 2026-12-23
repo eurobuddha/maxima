@@ -99,6 +99,12 @@ public final class BackupActivity extends AppCompatActivity {
     // ---- import -----------------------------------------------------------
 
     private void promptImportPassword(Uri zUri) {
+        if (com.eurobuddha.maxima.app.OldParlons.installed(this)) {   // 0.7.0: one seed, one signer
+            new LanguageDialog(this).setMessage(Language.msg(R.string.l10n_backup_old_app_installed))
+                    .setOnDismissListener(d -> finish())
+                    .setPositiveButton(Language.msg(R.string.l10n_common_ok), null).show();
+            return;
+        }
         askPassword(Language.msg(R.string.l10n_backup_restore_title), Language.msg(R.string.l10n_backup_enter_password), false, pw -> {
             try (InputStream is = getContentResolver().openInputStream(zUri)) {
                 byte[] blob = readAll(is);

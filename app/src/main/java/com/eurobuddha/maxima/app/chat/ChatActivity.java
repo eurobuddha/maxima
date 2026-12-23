@@ -421,7 +421,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
                 }
                 final android.net.Uri uri =
                         androidx.core.content.FileProvider.getUriForFile(
-                                this, "com.eurobuddha.maxima.app.payloads", f);
+                                this, getPackageName() + ".payloads", f);
                 runOnUiThread(() -> {
                     android.content.Intent i =
                             new android.content.Intent(android.content.Intent.ACTION_SEND);
@@ -685,7 +685,7 @@ public final class ChatActivity extends AppCompatActivity implements ChatEngine.
             dir.mkdirs();
             java.io.File f = new java.io.File(dir, "capture.jpg");
             mCaptureUri = androidx.core.content.FileProvider.getUriForFile(
-                    this, "com.eurobuddha.maxima.app.payloads", f);
+                    this, getPackageName() + ".payloads", f);
             android.content.Intent i = new android.content.Intent(
                     android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
             i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, mCaptureUri);

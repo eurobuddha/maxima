@@ -7,6 +7,9 @@
         <package android:name="com.eurobuddha.minimacore" />
         <package android:name="com.eurobuddha.minimablock" />
         <package android:name="com.eurobuddha.pandamonium" />
+        <package android:name="ltd.pickledigital.pandaminima" />
+        <!-- 0.7.0: the old Parlons, so a restore can refuse while it is installed (OldParlons) -->
+        <package android:name="com.eurobuddha.maxima.app" />
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -47,9 +50,9 @@
          identity. We both DEFINE it (so family apps can hold it) and REQUIRE it
          on the receiver below. -->
     <permission
-        android:name="com.eurobuddha.maxima.app.permission.USE_MAXIMA"
+        android:name="ltd.pickledigital.parlons.permission.USE_MAXIMA"
         android:protectionLevel="signature" />
-    <uses-permission android:name="com.eurobuddha.maxima.app.permission.USE_MAXIMA" />
+    <uses-permission android:name="ltd.pickledigital.parlons.permission.USE_MAXIMA" />
     <!-- Maxima is the family's IPC transport hub: it must read the signature of
          ANY companion app that calls it, to prove the caller is family-signed
          before acting as the user's identity. On Android 11+ that requires
@@ -155,7 +158,7 @@
         <receiver
             android:name=".ipc.MaximaApiReceiver"
             android:exported="true"
-            android:permission="com.eurobuddha.maxima.app.permission.USE_MAXIMA">
+            android:permission="ltd.pickledigital.parlons.permission.USE_MAXIMA">
             <intent-filter>
                 <action android:name="com.eurobuddha.maxima.app.REGISTER" />
                 <action android:name="com.eurobuddha.maxima.app.SEND" />
@@ -177,7 +180,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.eurobuddha.maxima.app.payloads"
+            android:authorities="${applicationId}.payloads"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

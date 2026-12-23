@@ -4417,4 +4417,5 @@
     <string name="l10n_update_show" formatted="false">"Show in folder"</string>
     <!-- Arguments: url -->
     <string name="l10n_update_feed_source">"Update feed: %1$s"</string>
+    <string name="l10n_backup_old_app_installed" formatted="false">"The old Parlons is still installed on this phone. Make your backup in the old Parlons first, then uninstall it, then restore here. One identity must never run in two apps at once: its wallet would sign with the same one-time keys twice."</string>
 </resources>

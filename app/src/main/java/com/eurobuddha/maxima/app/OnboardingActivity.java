@@ -184,6 +184,11 @@ public final class OnboardingActivity extends AppCompatActivity {
                         toast(tr(R.string.l10n_native_dialog_enter_phrase));
                         return;
                     }
+                    if (OldParlons.installed(this)) {   // 0.7.0: one seed, one signer
+                        new LanguageDialog(this).setMessage(Language.msg(R.string.l10n_backup_old_app_installed))
+                                .setPositiveButton(Language.msg(R.string.l10n_common_ok), null).show();
+                        return;
+                    }
                     try {
                         SeedStore.ImportResult r = SeedStore.importPhrase(this, phrase, anyPhrase.isChecked());
                         CharSequence warn = anyPhrase.isChecked() ? Language.msg(R.string.l10n_native_dialog_custom_restored)

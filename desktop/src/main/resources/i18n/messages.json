@@ -3946,7 +3946,8 @@
     "update.saved": "Saved and verified: {path}. Install it over this app, then relaunch.",
     "update.failed": "Download failed: {error}",
     "update.show": "Show in folder",
-    "update.feedSource": "Update feed: {url}"
+    "update.feedSource": "Update feed: {url}",
+    "backup.oldAppInstalled": "The old Parlons is still installed on this phone. Make your backup in the old Parlons first, then uninstall it, then restore here. One identity must never run in two apps at once: its wallet would sign with the same one-time keys twice."
   },
   "zh-Hans": {
     "language.title": "语言",
@@ -7850,7 +7851,8 @@
     "update.saved": "已保存并校验：{path}。请用它覆盖安装本应用，然后重新启动。",
     "update.failed": "下载失败：{error}",
     "update.show": "在文件夹中显示",
-    "update.feedSource": "更新源：{url}"
+    "update.feedSource": "更新源：{url}",
+    "backup.oldAppInstalled": "此手机上仍安装着旧版 Parlons。请先在旧版 Parlons 中备份,然后将其卸载,再在这里恢复。同一身份绝不能同时在两个应用中运行:其钱包会重复使用同一次性密钥签名。"
   },
   "ru": {
     "language.title": "Язык",
@@ -11889,7 +11891,8 @@
     "update.saved": "Сохранено и проверено: {path}. Установите его поверх этого приложения и перезапустите.",
     "update.failed": "Не удалось скачать: {error}",
     "update.show": "Показать в папке",
-    "update.feedSource": "Лента обновлений: {url}"
+    "update.feedSource": "Лента обновлений: {url}",
+    "backup.oldAppInstalled": "На этом телефоне всё ещё установлен старый Parlons. Сначала сделайте резервную копию в старом Parlons, затем удалите его и только потом восстанавливайте здесь. Одна личность никогда не должна работать в двух приложениях одновременно: её кошелёк дважды подпишет одними и теми же одноразовыми ключами."
   },
   "uk": {
     "language.title": "Мова",
@@ -15928,6 +15931,7 @@
     "update.saved": "Збережено й перевірено: {path}. Встановіть його поверх цього застосунку й перезапустіть.",
     "update.failed": "Не вдалося завантажити: {error}",
     "update.show": "Показати в теці",
-    "update.feedSource": "Стрічка оновлень: {url}"
+    "update.feedSource": "Стрічка оновлень: {url}",
+    "backup.oldAppInstalled": "На цьому телефоні досі встановлено старий Parlons. Спершу зробіть резервну копію в старому Parlons, потім видаліть його, і лише тоді відновлюйте тут. Одна ідентичність ніколи не повинна працювати у двох застосунках одночасно: її гаманець двічі підпише тими самими одноразовими ключами."
   }
 }

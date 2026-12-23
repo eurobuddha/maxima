@@ -128,7 +128,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.eurobuddha.parlons.cloud.payloads"
+            android:authorities="${applicationId}.payloads"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
